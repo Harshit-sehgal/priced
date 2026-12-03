@@ -117,6 +117,11 @@ export type RepoAdapter = {
   /** Display read of several domains in one query. Unknown or malformed names are skipped. */
   getDomains(domains: readonly string[]): Promise<RepoDomain[]>;
   listMarket(limit?: number): Promise<RepoDomain[]>;
+  /**
+   * One page of the full ranking in listMarket order, reserved tags dropped.
+   * `offset` counts visible rows, so rank numbers run on across pages.
+   */
+  listMarketPage(offset: number, limit: number): Promise<{ rows: RepoDomain[]; hasMore: boolean }>;
   /** Sales where the given handle is the buyer, newest first. */
   listSalesForBuyer(buyerHandle: string, limit?: number): Promise<RepoSale[]>;
   /**

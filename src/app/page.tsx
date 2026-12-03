@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDomains, listMarket, listReservedDomains, seedDemoMarket, type RepoDomain } from "@/lib/repo";
-import { money, quoteFor } from "@/lib/game.ts";
+import { money } from "@/lib/game.ts";
+import { RankList, nextPriceCents } from "@/components/RankList";
 import { SearchBar } from "@/components/SearchBar";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { evaluateDomain } from "@/lib/domains.ts";
@@ -21,15 +22,12 @@ seedDemoMarket([
 
 export const dynamic = "force-dynamic";
 
-// The homepage is one ranking. listMarket already orders it the way the
-// product defines rank: highest price first, and on equal prices whoever
-// claimed first. Unclaimed tags have no price paid, so they come last.
-const RANKING_SIZE = 100;
+// The homepage is the head of one ranking. listMarket already orders it the
+// way the product defines rank: highest price first, and on equal prices
+// whoever claimed first. The full list is at /ranking.
+// One extra row is read only to learn whether anything ranks below the cut.
+const HOME_RANKING_SIZE = 10;
 const FAMOUS_UNCLAIMED = ["google.com", "openai.com", "apple.com", "x.com", "github.com", "netflix.com", "reddit.com", "wikipedia.org"];
-
-function nextPriceCents(row: RepoDomain): number {
-  return quoteFor({ domain: row.domain, holder: row.holderHandle, priceCents: row.priceCents, version: row.version, history: [] }).nextPriceCents;
-}
 
 function TopTile({ row, place }: { row: RepoDomain | undefined; place: 1 | 2 | 3 }) {
   if (!row) {
@@ -61,7 +59,9 @@ function TopTile({ row, place }: { row: RepoDomain | undefined; place: 1 | 2 | 3
 }
 
 export default async function Home() {
-  const rows = await listMarket(RANKING_SIZE);
+  const fetched = await listMarket(HOME_RANKING_SIZE + 1);
+  const hasMore = fetched.length > HOME_RANKING_SIZE;
+  const rows = fetched.slice(0, HOME_RANKING_SIZE);
   const [first, second, third] = rows;
   const rest = rows.slice(3);
   const ranked = new Set(rows.map((r) => r.domain));
@@ -79,6 +79,15 @@ export default async function Home() {
     },
     6,
   );
+
+  // The link closes whichever ranking section comes last, so it reads as the
+  // end of the list it extends.
+  const viewAll = rows.length > 0 ? (
+    <div className="view-all">
+      <Link href="/ranking" className="btn">View all</Link>
+      {hasMore ? <span className="small muted">Showing the top {HOME_RANKING_SIZE}.</span> : null}
+    </div>
+  ) : null;
 
   return (
     <div className="stack-lg">
@@ -106,30 +115,14 @@ export default async function Home() {
           <TopTile row={second} place={2} />
           <TopTile row={third} place={3} />
         </div>
+        {rest.length === 0 ? viewAll : null}
       </section>
 
       {rest.length > 0 ? (
         <section className="stack" aria-labelledby="everyone-else">
           <h2 id="everyone-else" className="display display-section">Everyone else</h2>
-          {/* list-style: none drops list semantics in Safari, so the role is explicit. */}
-          <ol className="ranks" start={4} role="list">
-            {rest.map((row, i) => (
-              <li key={row.domain} className="rank-line">
-                <span className="num"><span className="sr-only">Rank </span>{i + 4}</span>
-                <div>
-                  <div className="holder cell-holder">@{row.holderHandle}</div>
-                  <div className="holds">holds <Link href={`/domain/${row.domain}`}>{row.domain}</Link></div>
-                </div>
-                <div className="end">
-                  <span className="price">{money(row.priceCents)}</span>
-                  <Link href={`/domain/${row.domain}`} className="btn btn-sm">Take it for {money(nextPriceCents(row))}</Link>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {rows.length === RANKING_SIZE ? (
-            <p className="small muted" style={{ margin: 0 }}>Showing the top {RANKING_SIZE}. Search any domain to see its tag.</p>
-          ) : null}
+          <RankList rows={rest} firstRank={4} />
+          {viewAll}
         </section>
       ) : null}
 

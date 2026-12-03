@@ -25,7 +25,7 @@ export type {
 } from "./repo/types.ts";
 
 export { isProdDatastore } from "./repo/env.ts";
-export { MAX_REFUND_ATTEMPTS } from "./repo/shared.ts";
+export { MAX_REFUND_ATTEMPTS, RANKING_PAGE_SIZE } from "./repo/shared.ts";
 // Test/dev only: clears the in-memory market whichever adapter is live, exactly
 // as before the split (the Supabase adapter has no such state to clear).
 export { resetMemoryMarket } from "./repo/memory.ts";
@@ -41,6 +41,7 @@ export const getDomain = adapter.getDomain;
 export const getDomainForDisplay = adapter.getDomainForDisplay;
 export const getDomains = adapter.getDomains;
 export const listMarket = adapter.listMarket;
+export const listMarketPage = adapter.listMarketPage;
 export const listSalesForBuyer = adapter.listSalesForBuyer;
 export const listMostContested = adapter.listMostContested;
 export const listFastestRising = adapter.listFastestRising;
