@@ -13,7 +13,9 @@ Status words follow `AGENTS.md`. Nothing here is `Production verified` until ste
 2. Deploy **from `main` only**, with the public variables exported at build time
    (`DEPLOY.md` §3): `npm run cf:build && npm run cf:deploy`.
 3. Check: `curl -s https://priced.pricedapp.workers.dev/api/health` returns
-   `"payments":{"provider":"dodo","mode":"test"}` before the switch.
+   `"payments":{"provider":"dodo","mode":"test"}` before the switch, and
+   `/checkout/mock` returns 404. On 2026-12-04 it still returned 200, because the live
+   Worker ran code from before the launch-hardening PR.
 
 Why: the beta Worker was once deployed from an unpushed branch. A deploy from `main` must
 never undo live fixes.
@@ -117,13 +119,41 @@ them.
   disputes, refund-after-sale) only reach `wrangler tail`. Signature and config alerts are
   capped at one per Worker isolate per 10 minutes, so forged requests cannot flood it.
 - Check: `/api/health` returns 503 with `"mode":"invalid"` if `DODO_PAYMENTS_MODE` is
-  mistyped, and the 15-minute uptime workflow then fails visibly.
-- The money-alert workflow (every 30 min) now also opens an issue for disputes from the
+  mistyped. The uptime workflow fails on it, but see the next point for how often it runs.
+- **GitHub does not run the schedules as written.** `staging-health.yml` (`*/15`) and
+  `money-alerts.yml` (`*/30`) ran about once a day from 2026-11-30 to 2026-12-03.
+  GitHub throttles frequent scheduled workflows. Treat both as a daily backstop, not as
+  paging. Paging comes from `ALERT_WEBHOOK_URL`, which the Worker posts to as each error
+  happens. Nothing checks every few minutes whether the site is up. Add a free external
+  uptime monitor on `https://priced.pricedapp.workers.dev/api/health` (it returns 503 when
+  the payment mode is invalid) with alerts to your phone.
+- The money-alert workflow now also opens an issue for disputes from the
   last 14 days. Its repository secrets `SUPABASE_PROJECT_URL` and
   `SUPABASE_SERVICE_ROLE_KEY` already exist.
 - Check the Upstash console: free-tier command quota and usage. The rate limiter fails
   closed, so a used-up quota blocks quotes and checkout for everyone.
 - Cloudflare Billing → Spend Management: confirm the Workers spending limit.
+
+## Checked by the agent on 2026-12-04 (no owner access needed)
+
+- Hosted schema matches `supabase/migrations/`: columns, constraints, indexes, RLS flags,
+  policies and function grants are identical. `finalize_takeover` and
+  `prune_analytics_events` differ only in formatting and comments. The hosted migration
+  history stops at 2026-09-10 because later files were applied one by one (see
+  `supabase/migrations/README.md`); the objects themselves are current.
+- `anon` and `authenticated` keep Supabase's default table grants (INSERT, UPDATE, DELETE,
+  TRUNCATE) on `domains`, `sales`, `quotes` and `profiles`. The repo intends this and
+  relies on RLS. A rolled-back probe as each role confirmed that inserts are refused and
+  updates and deletes touch 0 rows. PostgREST exposes no TRUNCATE.
+- Local Postgres race harness (`npm run test:pg`): 36 of 36 pass. `npm run test:schema`
+  passes.
+- Live probes: `?check=db`, `?check=redis` and `?check=origin` are all `ok`. HSTS, CSP,
+  `X-Frame-Options` and `nosniff` are present.
+- Supabase advisors: only INFO items (server-only tables have RLS with no policies, by
+  design; some unused indexes on near-empty tables) and leaked-password protection, which
+  does not apply once the Email provider is off (step 6).
+- Not checked: the Vercel rollback environment (step 8). The local Vercel CLI token is
+  invalid.
 
 ## 8. The Vercel rollback deployment
 
