@@ -97,6 +97,16 @@ export function OgFrame({ children, action }: { children: ReactNode; action: str
   );
 }
 
+/**
+ * Style for a line that holds a domain name. Domains can be 63 characters per
+ * label, so long ones get a smaller size and may break anywhere instead of
+ * running past the tile edge.
+ */
+export function ogDomainLine(text: string, base = 32): { fontSize: number; wordBreak: "break-all" } {
+  const fontSize = text.length > 56 ? Math.round(base * 0.7) : text.length > 40 ? Math.round(base * 0.85) : base;
+  return { fontSize, wordBreak: "break-all" };
+}
+
 /** Small uppercase label inside the tile, like "NOW" on the domain page. */
 export function OgLabel({ children }: { children: ReactNode }) {
   return <div style={{ display: "flex", fontSize: 22, fontWeight: 700, letterSpacing: 2, color: OG.soft }}>{children}</div>;

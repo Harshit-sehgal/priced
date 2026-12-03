@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { money, quoteFor } from "@/lib/game.ts";
 import { getSale, getDomainForDisplay, isDomainReserved } from "@/lib/repo";
-import { OG, OG_SIZE, OgFrame, OgLabel } from "@/lib/og-card";
+import { OG, OG_SIZE, OgFrame, OgLabel, ogDomainLine } from "@/lib/og-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
@@ -51,7 +51,7 @@ export default async function SaleOgImage({ params }: { params: Promise<{ saleId
         <div style={{ display: "flex", fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05 }}>
           {sale ? `@${sale.buyerHandle}` : "Receipt not found"}
         </div>
-        <div style={{ display: "flex", fontSize: 32, color: OG.soft }}>
+        <div style={{ display: "flex", color: OG.soft, ...ogDomainLine(sale ? `took ${sale.domain} from @${sale.previousHolderHandle ?? ""}` : "") }}>
           {sale ? (sale.previousHolderHandle ? `took ${sale.domain} from @${sale.previousHolderHandle}` : `claimed ${sale.domain}`) : ""}
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 6 }}>

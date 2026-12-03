@@ -4,7 +4,7 @@ import { evaluateDomain } from "@/lib/domains.ts";
 import { getDomain, isDomainReserved } from "@/lib/repo";
 import { safeDecodeURIComponent } from "@/lib/navigation";
 import { quoteFor } from "@/lib/game.ts";
-import { OG, OG_SIZE, OgFrame, OgLabel } from "@/lib/og-card";
+import { OG, OG_SIZE, OgFrame, OgLabel, ogDomainLine } from "@/lib/og-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
@@ -58,7 +58,7 @@ export default async function OgImage({ params }: { params: Promise<{ domain: st
         <div style={{ display: "flex", fontSize: 76, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05, color: unclaimed || reserved ? OG.soft : OG.ink }}>
           {holderText}
         </div>
-        <div style={{ display: "flex", fontSize: 32, color: OG.soft }}>holds {canonical ?? "an unknown tag"}</div>
+        <div style={{ display: "flex", color: OG.soft, ...ogDomainLine(`holds ${canonical ?? "an unknown tag"}`) }}>holds {canonical ?? "an unknown tag"}</div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 6 }}>
           <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>{priceText}</span>
           <span style={{ fontSize: 28, color: OG.soft }}>{priceLabel}</span>
