@@ -292,23 +292,18 @@ export default async function DomainPage({ params, searchParams }: Params & { se
                 <div className="panel-body">
                   <div className="calc-grid">
                     <span>Current price</span>
-                    <span className="dots" />
                     <span className="money">{money(quote.currentPriceCents)}</span>
 
                     <span>1% of current</span>
-                    <span className="dots" />
                     <span className="money">{money(quote.percentIncrementCents)}</span>
 
                     <span>Minimum increase ($5 floor)</span>
-                    <span className="dots" />
                     <span className="money">{money(quote.minimumIncrementCents)}</span>
 
                     <span className="calc-total">Required increase (the larger)</span>
-                    <span className="dots calc-total" />
                     <span className="money calc-total">{money(quote.requiredIncrementCents)}</span>
 
                     <span className="calc-total">Next price</span>
-                    <span className="dots calc-total" />
                     <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
                   </div>
                 </div>

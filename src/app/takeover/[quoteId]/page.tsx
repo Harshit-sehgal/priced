@@ -98,13 +98,10 @@ export default async function TakeoverPage({ params }: Params) {
         <div className="panel-body">
           <div className="calc-grid">
             <span>Current price</span>
-            <span className="dots" />
             <span className="money">{quote.currentPriceCents === 0 ? "—" : money(quote.currentPriceCents)}</span>
             <span>Minimum offer</span>
-            <span className="dots" />
             <span className="money">{money(quote.minimumPriceCents)}</span>
             <span className="calc-total">Your offer</span>
-            <span className="dots calc-total" />
             <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
           </div>
         </div>
