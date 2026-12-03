@@ -105,7 +105,7 @@ curl https://priced.pricedapp.workers.dev/api/health?check=redis
 curl https://priced.pricedapp.workers.dev/api/health?check=origin
 # Public pages must render (OpenNext 500s a prerendered page the proxy makes
 # dynamic at request time; every HTML route is force-dynamic for this reason):
-for p in /login /welcome /checkout/mock /about /terms /privacy /refunds; do
+for p in /login /welcome /about /terms /privacy /refunds; do
   curl -fsS -o /dev/null "https://priced.pricedapp.workers.dev$p" || echo "FAILED $p"
 done
 STAGING_URL=https://priced.pricedapp.workers.dev npm run smoke:staging

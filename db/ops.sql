@@ -155,6 +155,19 @@ begin
   end;
 end $$;
 
+-- Mirror of 20261204000001_revoke_client_writes.sql: client roles keep SELECT
+-- only on the public tables; every write goes through service_role.
+do $$
+begin
+  revoke insert, update, delete, truncate, references, trigger on table
+    public.domains,
+    public.sales,
+    public.quotes,
+    public.profiles
+    from anon, authenticated;
+exception when undefined_object or insufficient_privilege then null;
+end $$;
+
 alter default privileges in schema public grant all on tables to service_role;
 
 alter function public.finalize_takeover(text, uuid, text, bigint, bigint, text)

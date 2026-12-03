@@ -48,7 +48,7 @@ jobs:
       - name: Check public HTML routes render
         run: |
           set -euo pipefail
-          for path in /login /welcome /checkout/mock /about /terms /privacy /refunds; do
+          for path in /login /welcome /about /terms /privacy /refunds; do
             status=$(curl --silent --show-error --retry 3 --retry-delay 2 --max-time 20 \
               -o /dev/null -w '%{http_code}' "$STAGING_URL$path")
             if [ "$status" != "200" ]; then
@@ -57,6 +57,14 @@ jobs:
             fi
             echo "  ✓ $path 200"
           done
+          # The demo payment page must not exist on a hosted deployment.
+          status=$(curl --silent --show-error --retry 3 --retry-delay 2 --max-time 20 \
+            -o /dev/null -w '%{http_code}' "$STAGING_URL/checkout/mock")
+          if [ "$status" != "404" ]; then
+            echo "::error::/checkout/mock returned $status, expected 404"
+            exit 1
+          fi
+          echo "  ✓ /checkout/mock 404"
 
       # Config drift: NEXT_PUBLIC_APP_URL builds the Dodo return URLs, the
       # validateCta self-host blocklist, and every canonical URL. A stale value

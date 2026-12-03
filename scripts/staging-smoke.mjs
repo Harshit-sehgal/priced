@@ -96,11 +96,19 @@ console.log(`Staging smoke against ${BASE}`);
   // period while liveness, db, redis and origin checks stayed green: OpenNext
   // refuses a prerendered page that the session-refresh proxy makes dynamic at
   // request time. The old suite missed it because it only fetched `/`.
-  for (const path of ["/login", "/welcome", "/checkout/mock", "/about", "/terms", "/privacy", "/refunds"]) {
+  for (const path of ["/login", "/welcome", "/about", "/terms", "/privacy", "/refunds"]) {
     const { res } = await get(path);
     if (res.status !== 200) fail(`GET ${path} expected 200, got ${res.status}`);
   }
   console.log("  ✓ public HTML routes render (login, welcome, legal)");
+}
+{
+  // The simulated checkout must not exist where a real payment provider or the
+  // service-role key is configured (src/app/checkout/mock/page.tsx). A 200 here
+  // means a hosted deployment serves the demo payment page.
+  const { res } = await get("/checkout/mock");
+  if (res.status !== 404) fail(`GET /checkout/mock expected 404 on a hosted deployment, got ${res.status}`);
+  console.log("  ✓ /checkout/mock is 404");
 }
 
 {
