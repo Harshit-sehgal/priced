@@ -47,7 +47,7 @@ function WelcomeInner() {
   }
 
   return (
-    <div className="stack" style={{ maxWidth: 520 }}>
+    <div className="stack narrow" style={{ maxWidth: 520 }}>
       <h1 className="display display-section">Pick your public handle.</h1>
       <p className="muted" style={{ margin: 0 }}>
         This is the name shown on every tag you hold. It cannot be changed later, because the

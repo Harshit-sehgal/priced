@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { money } from "@/lib/game.ts";
+import { shortDate } from "@/lib/dates.ts";
 import { getProfileByHandle, listDomainsForHolder, listSalesForBuyer } from "@/lib/repo";
 import { isHandleValid } from "@/lib/domains.ts";
 import { persistViewEvent } from "@/lib/view-events";
@@ -226,7 +227,7 @@ export default async function HolderPage({ params }: Params) {
                     <span className="muted small"> · first claim</span>
                   )}
                 </span>
-                <span className="small muted">{s.createdAt.slice(0, 10)}</span>
+                <span className="small muted">{shortDate(s.createdAt)}</span>
               </li>
             ))}
           </ul>

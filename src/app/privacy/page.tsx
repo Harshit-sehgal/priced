@@ -8,7 +8,7 @@ export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (
-    <article className="stack" style={{ maxWidth: 760 }}>
+    <article className="stack narrow legal" style={{ maxWidth: 760 }}>
       <h1 className="display display-section">Privacy Policy</h1>
       <p className="small muted">
         Short version: this site is a public ledger, so most of what you do here is meant to be

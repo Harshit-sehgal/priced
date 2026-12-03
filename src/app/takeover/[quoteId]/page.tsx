@@ -16,7 +16,7 @@ export default async function TakeoverPage({ params }: Params) {
 
   if (!quote) {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 640 }}>
         <h1 className="display display-section">Quote not found.</h1>
         <Link href="/" className="btn">Back to the market</Link>
       </div>
@@ -25,7 +25,7 @@ export default async function TakeoverPage({ params }: Params) {
 
   if (quote.status === "consumed") {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 640 }}>
         <h1 className="display display-section">This quote was already used.</h1>
         <p className="muted">If you paid, your takeover is recorded. Check the domain page.</p>
         <Link href={`/domain/${quote.domain}`} className="btn">View {quote.domain}</Link>
@@ -35,7 +35,7 @@ export default async function TakeoverPage({ params }: Params) {
 
   if (quote.status === "stale" || quote.status === "expired" || quote.status === "cancelled") {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 640 }}>
         <h1 className="display display-section">This quote is no longer valid.</h1>
         <p className="muted">Prices move. Get a fresh quote on the domain page.</p>
         <Link href={`/domain/${quote.domain}`} className="btn">Get a new price</Link>
@@ -46,7 +46,7 @@ export default async function TakeoverPage({ params }: Params) {
   const expired = new Date(quote.expiresAt).getTime() < nowMs();
   if (expired) {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 640 }}>
         <h1 className="display display-section">Quote expired.</h1>
         <p className="muted">Quotes last five minutes so prices stay honest. Get a fresh one.</p>
         <Link href={`/domain/${quote.domain}`} className="btn">Get a new price</Link>
@@ -59,7 +59,7 @@ export default async function TakeoverPage({ params }: Params) {
   const live = await getDomainForDisplay(quote.domain);
   if ((live?.version ?? 0) !== quote.expectedVersion) {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 640 }}>
         <h1 className="display display-section">This tag changed hands.</h1>
         <p className="muted">
           {quote.domain} was taken after you got this price
@@ -72,7 +72,7 @@ export default async function TakeoverPage({ params }: Params) {
   }
 
   return (
-    <div className="stack-lg" style={{ maxWidth: 640 }}>
+    <div className="stack-lg narrow" style={{ maxWidth: 640 }}>
       <LiveRefresh />
       <section className="stack">
         <h1 className="display display-section">{quote.domain}</h1>

@@ -63,7 +63,7 @@ const MISCONCEPTIONS: { myth: string; truth: React.ReactNode }[] = [
 
 export default function AboutPage() {
   return (
-    <article className="stack-lg" style={{ maxWidth: 760 }}>
+    <article className="stack-lg narrow" style={{ maxWidth: 760 }}>
       <section className="stack">
         <h1 className="display display-hero">It&apos;s a price tag. Here is how it works.</h1>
         <p className="hero-sub">
@@ -145,7 +145,7 @@ export default function AboutPage() {
               <li>View counts for the tags you hold</li>
             </ul>
           </div>
-          <div className="notice stack">
+          <div className="card card-in stack">
             <h3 className="get-h">You do not get</h3>
             <ul className="plain">
               <li>The domain, the website or DNS control</li>

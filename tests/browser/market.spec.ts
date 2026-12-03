@@ -77,7 +77,7 @@ test.describe("claimed domain page", () => {
     await expect(page.getByLabel("Your offer for openai.com")).toHaveValue("949.40");
     await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toBeVisible();
     // History ledger exists (seeded demo history).
-    await expect(page.getByText("Tag History")).toBeVisible();
+    await expect(page.getByText("Tag history")).toBeVisible();
   });
 });
 

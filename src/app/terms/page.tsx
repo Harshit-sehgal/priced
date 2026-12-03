@@ -8,7 +8,7 @@ export const metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
   return (
-    <article className="stack" style={{ maxWidth: 760 }}>
+    <article className="stack narrow legal" style={{ maxWidth: 760 }}>
       <h1 className="display display-section">Terms of Service</h1>
       <p className="small muted">
         Plain language, on purpose. These are the working terms for the beta. They get replaced by

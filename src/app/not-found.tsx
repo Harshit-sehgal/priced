@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Not found", robots: { index: false }
 
 export default function NotFound() {
   return (
-    <div className="stack" style={{ maxWidth: 560 }}>
+    <div className="stack narrow" style={{ maxWidth: 560 }}>
       <h1 className="display display-section">Nothing here has a price yet.</h1>
       <p className="muted">
         That page doesn&apos;t exist. The market does. Try a domain or head back to the leaderboard.

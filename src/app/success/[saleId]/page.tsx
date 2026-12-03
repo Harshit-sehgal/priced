@@ -62,7 +62,7 @@ export default async function SuccessPage({ params, searchParams }: Params & { s
 
   if (!data) {
     return (
-      <div className="stack">
+      <div className="stack narrow" style={{ maxWidth: 720 }}>
         <h1 className="display display-section">Receipt not found.</h1>
         <Link href="/" className="btn">Back to the market</Link>
       </div>
@@ -86,7 +86,7 @@ export default async function SuccessPage({ params, searchParams }: Params & { s
   });
 
   return (
-    <div className="stack-lg" style={{ maxWidth: 720 }}>
+    <div className="stack-lg narrow" style={{ maxWidth: 720 }}>
       <LiveRefresh />
       <section className="receipt stack">
         <span className="stamp">{stillHolder ? "Tag taken" : "Receipt"}</span>

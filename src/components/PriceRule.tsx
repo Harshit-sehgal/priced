@@ -21,6 +21,16 @@ export function PriceRule({
   const tie = floorCents === percentCents;
   const floorApplies = !tie && floorCents > percentCents;
   const percentApplies = !tie && percentCents > floorCents;
+  // A bill lines its amounts up on the decimal point, so if any line has cents,
+  // every line shows cents ($4,280.00 over $42.80); whole amounts stay whole.
+  const showCents = [currentCents, increase, nextCents].some((c) => c % 100 !== 0);
+  const amount = (cents: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: showCents ? 2 : 0,
+      maximumFractionDigits: 2,
+    }).format(cents / 100);
 
   return (
     <section className="panel" aria-labelledby="price-rule">
@@ -45,16 +55,22 @@ export function PriceRule({
           </div>
         </div>
         {tie ? <p className="small muted" style={{ margin: 0 }}>At this price both amounts are the same.</p> : null}
-        <div className="rule-sum" aria-label={`${money(currentCents)} plus ${money(increase)} equals ${money(nextCents)}`}>
-          <span className="rule-chip"><b>{money(currentCents)}</b><small>price now</small></span>
-          <span className="rule-op" aria-hidden="true">+</span>
-          <span className="rule-chip"><b>{money(increase)}</b><small>increase</small></span>
-          {/* "=" and the result wrap together, so a line never ends on "=". */}
-          <span className="rule-res">
-            <span className="rule-op" aria-hidden="true">=</span>
-            <span className="rule-chip result"><b>{money(nextCents)}</b><small>to take it</small></span>
-          </span>
-        </div>
+        {/* The sum, written as a bill: one amount per line, right-aligned on the
+            decimal point, total set apart at the bottom. */}
+        <dl className="bill" aria-label={`${money(currentCents)} plus ${money(increase)} equals ${money(nextCents)}`}>
+          <div className="bill-line">
+            <dt><span className="bill-op" aria-hidden="true"></span>Price now</dt>
+            <dd>{amount(currentCents)}</dd>
+          </div>
+          <div className="bill-line">
+            <dt><span className="bill-op" aria-hidden="true">+</span>Increase</dt>
+            <dd>{amount(increase)}</dd>
+          </div>
+          <div className="bill-line bill-total">
+            <dt><span className="bill-op" aria-hidden="true">=</span>To take it</dt>
+            <dd>{amount(nextCents)}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );

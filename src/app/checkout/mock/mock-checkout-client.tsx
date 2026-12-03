@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { money } from "@/lib/game.ts";
@@ -88,11 +89,17 @@ function MockCheckoutInner() {
   }
 
   if (!quoteId) {
-    return <p className="muted">Missing quote. Start again from a domain page.</p>;
+    return (
+      <div className="stack narrow" style={{ maxWidth: 560 }}>
+        <h1 className="display display-section">Missing quote.</h1>
+        <p className="muted" style={{ margin: 0 }}>Start again from a domain page.</p>
+        <Link href="/" className="btn">Back to the market</Link>
+      </div>
+    );
   }
 
   return (
-    <div className="stack" style={{ maxWidth: 560 }}>
+    <div className="stack narrow" style={{ maxWidth: 560 }}>
       <h1 className="display display-section">{domain}</h1>
       <div className="tag-meta"><span className="key">Demo checkout</span></div>
       <div className="panel">

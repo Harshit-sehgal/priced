@@ -26,8 +26,22 @@ export function ogHost(): string {
   }
 }
 
-const raise = `14px 14px 28px ${OG.shade}, -14px -14px 28px ${OG.light}`;
-const raiseSm = `6px 6px 12px ${OG.shade}, -6px -6px 12px ${OG.light}`;
+/**
+ * Raised look made from border colours: light on the top and left, shade on the
+ * bottom and right. Do NOT use boxShadow here. resvg blurs every shadow in
+ * software: the blurred neumorphic shadows cost about 680 ms of CPU per card
+ * and hard shadows about 230 ms, against about 25 ms for this bevel. The
+ * Cloudflare Worker stops a request over its CPU limit with error 1102, so a
+ * shadow takes every dynamic share card offline.
+ */
+export function ogBevel(width: number) {
+  return {
+    borderTop: `${width}px solid ${OG.light}`,
+    borderLeft: `${width}px solid ${OG.light}`,
+    borderBottom: `${width}px solid ${OG.shade}`,
+    borderRight: `${width}px solid ${OG.shade}`,
+  };
+}
 
 export function OgFrame({ children, action }: { children: ReactNode; action: string }) {
   return (
@@ -50,7 +64,7 @@ export function OgFrame({ children, action }: { children: ReactNode; action: str
               width: 52,
               height: 52,
               borderRadius: 16,
-              boxShadow: raiseSm,
+              ...ogBevel(3),
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -71,7 +85,7 @@ export function OgFrame({ children, action }: { children: ReactNode; action: str
           flexDirection: "column",
           gap: 10,
           borderRadius: 40,
-          boxShadow: raise,
+          ...ogBevel(5),
           padding: "36px 44px",
         }}
       >
@@ -83,7 +97,7 @@ export function OgFrame({ children, action }: { children: ReactNode; action: str
           style={{
             display: "flex",
             borderRadius: 18,
-            boxShadow: raiseSm,
+            ...ogBevel(3),
             padding: "14px 26px",
             color: OG.accent,
             fontWeight: 700,
