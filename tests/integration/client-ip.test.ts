@@ -3,9 +3,20 @@
 // client can forge it; only platform-set headers may be trusted above it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clientIp } from "../../src/lib/client-ip.ts";
+import { clientIp, exactClientIp } from "../../src/lib/client-ip.ts";
 
 const h = (o: Record<string, string>) => new Headers(o);
+
+function onVercel(fn: () => void): void {
+  const previous = process.env.VERCEL;
+  process.env.VERCEL = "1";
+  try {
+    fn();
+  } finally {
+    if (previous === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previous;
+  }
+}
 
 test("platform headers win over a forged x-forwarded-for", () => {
   // The attack: a client sends its own XFF to get a fresh limiter bucket.
@@ -27,7 +38,22 @@ test("platform headers win over a forged x-forwarded-for", () => {
   );
 });
 
-test("cloudflare takes precedence over every other source", () => {
+// On the Vercel rollback deployment nothing strips a client-sent
+// cf-connecting-ip, so trusting it there hands every caller a fresh bucket.
+test("on Vercel a client-sent cf-connecting-ip is ignored", () => {
+  onVercel(() => {
+    assert.equal(
+      clientIp(h({ "cf-connecting-ip": "203.0.113.66", "x-vercel-forwarded-for": "198.51.100.1" })),
+      "198.51.100.1",
+    );
+    // Forged header alone: fall through to Vercel's own x-forwarded-for.
+    assert.equal(clientIp(h({ "cf-connecting-ip": "203.0.113.66", "x-forwarded-for": "198.51.100.9" })), "198.51.100.9");
+    assert.equal(clientIp(h({ "cf-connecting-ip": "203.0.113.66" })), "unknown");
+  });
+});
+
+test("cloudflare takes precedence over every other source (off Vercel)", () => {
+  assert.equal(process.env.VERCEL, undefined);
   assert.equal(
     clientIp(h({
       "cf-connecting-ip": "203.0.113.1",
@@ -59,7 +85,31 @@ test("garbage header values collapse to the shared unknown bucket", () => {
   assert.equal(clientIp(h({ "cf-connecting-ip": "not-an-ip" })), "unknown");
   assert.equal(clientIp(h({ "x-forwarded-for": "evil-bucket-1" })), "unknown");
   assert.equal(clientIp(h({ "x-forwarded-for": "1.2.3.4, evil" })), "1.2.3.4");
-  assert.equal(clientIp(h({ "cf-connecting-ip": "2001:db8::1" })), "2001:db8::1");
+  assert.equal(clientIp(h({ "cf-connecting-ip": "2001:db8::1" })), "2001:db8:0:0::/64");
+});
+
+// One IPv6 subscriber is routinely handed a whole /64 and can pick any of its
+// 2^64 addresses per request, so a per-address bucket is no limit at all.
+test("IPv6 clients are bucketed by their /64 prefix", () => {
+  const key = (ip: string) => clientIp(h({ "cf-connecting-ip": ip }));
+  assert.equal(key("2001:db8::1"), key("2001:db8::2"));
+  assert.equal(key("2001:db8::1"), key("2001:0DB8:0000:0000:ffff:1:2:3"));
+  assert.equal(key("fe80::1%eth0"), "fe80:0:0:0::/64");
+  assert.notEqual(key("2001:db8:0:1::1"), key("2001:db8::1"));
+  assert.equal(key("2606:4700:4700::1111"), "2606:4700:4700:0::/64");
+  assert.equal(key("::1"), "0:0:0:0::/64");
+  // IPv4-mapped addresses all share a zero top /64; bucket them by the IPv4.
+  assert.equal(key("::ffff:192.0.2.1"), "192.0.2.1");
+  assert.notEqual(key("::ffff:192.0.2.1"), key("::ffff:192.0.2.2"));
+  // IPv4 is unchanged.
+  assert.equal(key("203.0.113.7"), "203.0.113.7");
+});
+
+// Turnstile's remoteip wants the real address, not a bucket.
+test("exactClientIp keeps the full address for Turnstile", () => {
+  assert.equal(exactClientIp(h({ "cf-connecting-ip": "2001:db8::1" })), "2001:db8::1");
+  assert.equal(exactClientIp(h({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "1.2.3.4" })), "203.0.113.7");
+  assert.equal(exactClientIp(h({ "cf-connecting-ip": "nope" })), "unknown");
 });
 
 // A colon-containing string is not automatically an IPv6 address. The old
@@ -80,6 +130,7 @@ test("colon-garbage is rejected, real IPv6 forms are accepted", () => {
     "::ffff:192.0.2.1",
     "fe80::1%eth0",
   ]) {
-    assert.equal(clientIp(h({ "cf-connecting-ip": good })), good, `${good} is a literal IP`);
+    assert.equal(exactClientIp(h({ "cf-connecting-ip": good })), good, `${good} is a literal IP`);
+    assert.notEqual(clientIp(h({ "cf-connecting-ip": good })), "unknown", `${good} gets a real bucket`);
   }
 });
