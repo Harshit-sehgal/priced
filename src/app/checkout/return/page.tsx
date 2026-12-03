@@ -21,7 +21,7 @@ export default async function CheckoutReturnPage({ searchParams }: Params) {
         : "We never treat this redirect as proof of payment. The signed webhook finalizes your takeover. Give it a few seconds, then check the domain page.";
 
   return (
-    <div className="stack" style={{ maxWidth: 640 }}>
+    <div className="stack narrow" style={{ maxWidth: 640 }}>
       <h1 className="display display-section">{heading}</h1>
       <p className="muted">{copy}</p>
       {quote ? (

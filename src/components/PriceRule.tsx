@@ -46,11 +46,17 @@ export function PriceRule({
         </div>
         {tie ? <p className="small muted" style={{ margin: 0 }}>At this price both amounts are the same.</p> : null}
         <div className="rule-sum" aria-label={`${money(currentCents)} plus ${money(increase)} equals ${money(nextCents)}`}>
-          <span className="rule-chip"><b>{money(currentCents)}</b><small>price now</small></span>
-          <span className="rule-op" aria-hidden="true">+</span>
-          <span className="rule-chip"><b>{money(increase)}</b><small>increase</small></span>
-          {/* "=" and the result wrap together, so a line never ends on "=". */}
-          <span className="rule-res">
+          {/* Each operator shares a row with its amount, so a line never ends on
+              "+" or "=", and on a phone the rows stack into a receipt. */}
+          <span className="rule-row">
+            <span className="rule-op" aria-hidden="true"></span>
+            <span className="rule-chip"><b>{money(currentCents)}</b><small>price now</small></span>
+          </span>
+          <span className="rule-row">
+            <span className="rule-op" aria-hidden="true">+</span>
+            <span className="rule-chip"><b>{money(increase)}</b><small>increase</small></span>
+          </span>
+          <span className="rule-row">
             <span className="rule-op" aria-hidden="true">=</span>
             <span className="rule-chip result"><b>{money(nextCents)}</b><small>to take it</small></span>
           </span>

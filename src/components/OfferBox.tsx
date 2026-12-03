@@ -131,7 +131,7 @@ export function OfferBox(props: Props) {
           : `${verb} it`;
 
   return (
-    <div className="stack">
+    <div className="stack-md">
       <div className="now-after">
         <NowTile
           domain={domain}

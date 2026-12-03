@@ -41,7 +41,7 @@ function LoginInner() {
   }
 
   return (
-    <div className="stack" style={{ maxWidth: 480 }}>
+    <div className="stack narrow" style={{ maxWidth: 480 }}>
       <h1 className="display display-section">Hold on. Prices move fast.</h1>
       <p className="muted" style={{ margin: 0 }}>
         Log in to take tags. Browsing stays free and anonymous.

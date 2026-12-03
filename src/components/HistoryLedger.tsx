@@ -2,9 +2,7 @@ import Link from "next/link";
 import { money } from "@/lib/game.ts";
 import type { RepoSale } from "@/lib/repo";
 
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
+import { shortDate } from "@/lib/dates.ts";
 
 /**
  * Provenance ledger for a tag (§8): every takeover, newest first. Pass the

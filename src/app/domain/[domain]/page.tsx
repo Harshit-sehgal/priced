@@ -206,8 +206,26 @@ export default async function DomainPage({ params, searchParams }: Params & { se
   return (
     <div className="stack-lg">
       <LiveRefresh />
-      <section className="stack">
-        <h1 className="display display-domain">{canonical}</h1>
+      <section className="stack-md">
+        <div className="page-head">
+          <h1 className="display display-domain">{canonical}</h1>
+          {reserved ? null : (
+            <div className="tag-meta">
+              {unclaimed ? (
+                <><span className="key">Unranked</span><span>Never held</span></>
+              ) : (
+                <>
+                  {currentRankLabel ? <span className="key">{currentRankLabel}</span> : null}
+                  {heldDays != null ? <span>{heldDays === 0 ? "Held since today" : `Held for ${heldDays} ${heldDays === 1 ? "day" : "days"}`}</span> : null}
+                  <span>{salesLabel}</span>
+                </>
+              )}
+            </div>
+          )}
+          {!reserved && unclaimed ? (
+            <p className="muted" style={{ margin: 0 }}>Nobody holds this tag yet. The first offer sets its price.</p>
+          ) : null}
+        </div>
 
         {reserved ? (
           <div className="panel">
@@ -224,21 +242,6 @@ export default async function DomainPage({ params, searchParams }: Params & { se
           </div>
         ) : (
           <>
-            <div className="tag-meta">
-              {unclaimed ? (
-                <><span className="key">Unranked</span><span>Never held</span></>
-              ) : (
-                <>
-                  {currentRankLabel ? <span className="key">{currentRankLabel}</span> : null}
-                  {heldDays != null ? <span>{heldDays === 0 ? "Held since today" : `Held for ${heldDays} ${heldDays === 1 ? "day" : "days"}`}</span> : null}
-                  <span>{salesLabel}</span>
-                </>
-              )}
-            </div>
-            {unclaimed ? (
-              <p className="muted" style={{ margin: 0 }}>Nobody holds this tag yet. The first offer sets its price.</p>
-            ) : null}
-
             {youHold ? (
               <>
                 <NowTile
@@ -300,7 +303,7 @@ export default async function DomainPage({ params, searchParams }: Params & { se
 
       {reserved && sales.length === 0 ? null : (
         <section className="stack">
-          <h2 className="display display-section">Tag History</h2>
+          <h2 className="display display-section">Tag history</h2>
           <HistoryLedger sales={sales} truncated={sales.length >= LEDGER_PAGE_SIZE} />
         </section>
       )}

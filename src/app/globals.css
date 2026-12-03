@@ -59,7 +59,14 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Footer sits at the bottom of the window on short pages (login, 404),
+     instead of floating mid-screen with empty space under it. */
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
+body > main { flex: 1 0 auto; width: 100%; }
 a { color: inherit; text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 ::selection { background: var(--accent); color: #fff; }
@@ -107,7 +114,7 @@ button, input, textarea { font-family: inherit; }
   margin: 0 auto;
   padding: 0 var(--space-5);
 }
-@media (max-width: 640px) { .shell { padding: 0 var(--space-4); } }
+@media (max-width: 640px) { .shell { padding: 0 20px; } }
 
 .site-header {
   background: var(--surf);
@@ -154,9 +161,12 @@ button, input, textarea { font-family: inherit; }
   .wordmark .mark { width: 30px; height: 30px; border-radius: 10px; }
 }
 
+/* main already ends with 48 px of padding; the footer adds one 32 px step
+   below a soft rule, so it follows the page rhythm instead of floating. */
 .site-footer {
-  margin-top: var(--space-8);
-  padding: var(--space-5) 0 var(--space-7);
+  padding: var(--space-6) 0 var(--space-7);
+  border-top: 1px solid var(--rule-soft);
+  color: var(--ink-soft);
 }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .footer-links a { color: var(--ink-soft); }
@@ -363,12 +373,29 @@ button, input, textarea { font-family: inherit; }
 .row-split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .row-split > * { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
+/* Spacing rhythm: 16 px inside a group, 32 px between raised panels (their
+   shadows need room), 48 px between page sections. */
+.stack-md { display: flex; flex-direction: column; gap: var(--space-6); }
 .stack-lg { display: flex; flex-direction: column; gap: var(--space-7); }
 /* A lone action button sits at its own width; only .btn-block fills a column. */
 .stack > .btn:not(.btn-block),
+.stack-md > .btn:not(.btn-block),
 .stack-lg > .btn:not(.btn-block) { align-self: flex-start; }
+.page-head { display: flex; flex-direction: column; gap: var(--space-3); }
 /* A raised card for forms and small groups of controls. */
 .card { border-radius: 26px; background: var(--surf); box-shadow: var(--raise); padding: clamp(20px, 3vw, 28px); }
+/* Same card, pressed in: the "not this" side of a pair. */
+.card.card-in { box-shadow: var(--press); }
+/* Reading and form pages: a narrow column centred in the page, so the empty
+   space is shared equally on both sides instead of piling up on the right. */
+.narrow { width: 100%; margin-inline: auto; }
+/* Legal pages: a heading belongs to the text under it, so it sits close to
+   that text (8 px) and far from the section above (40 px). Browser margins
+   are removed so the .stack gap is the only spacing between paragraphs. */
+.legal > * { margin: 0; }
+.legal > h2 { margin-top: var(--space-5); }
+.legal > h2 + * { margin-top: calc(var(--space-2) - var(--space-4)); }
+.legal > h1 + p { margin-top: calc(var(--space-2) - var(--space-4)); }
 /* Page titles: one size for every utility page (h2 section titles stay smaller). */
 h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; }
 .section-rule { padding-top: var(--space-2); }
@@ -545,17 +572,26 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
 .rule-v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rule-note { font-size: 13px; }
 .rule-vs { font-weight: 800; color: var(--ink-soft); }
-.rule-sum { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; }
+/* Centred under the centred duel, so the panel reads symmetrically. */
+.rule-sum { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; padding-top: var(--space-2); }
+.rule-row { display: flex; align-items: flex-start; gap: 12px; }
 .rule-chip { display: grid; justify-items: center; gap: 6px; }
 .rule-chip b { font-size: clamp(20px, 3vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; padding: 10px 14px; border-radius: 14px; box-shadow: var(--raise-sm); }
 .rule-chip.result b { box-shadow: var(--press); color: var(--accent); }
 .rule-chip small { font-size: 12px; color: var(--ink-soft); }
 .rule-op { font-size: 24px; font-weight: 800; color: var(--ink-soft); padding-top: 10px; }
-.rule-res { display: flex; align-items: flex-start; gap: 12px; }
+.rule-op:empty { display: none; }
 @media (max-width: 560px) {
   .rule-duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rule-vs { display: none; }
   .rule-v { font-size: 24px; }
+  /* Phone: one receipt line per amount, operator | label | value. */
+  .rule-sum { flex-direction: column; align-items: stretch; gap: 10px; }
+  .rule-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; }
+  .rule-op, .rule-op:empty { display: block; padding-top: 0; font-size: 20px; text-align: center; }
+  .rule-chip { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; }
+  .rule-chip small { font-size: 14px; }
+  .rule-chip b { font-size: 20px; padding: 8px 12px; }
 }
 
 /* ============ explainer: how it works ============ */
@@ -569,7 +605,10 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
   padding: 16px 18px 16px 70px;
   position: relative;
   display: grid;
-  gap: 2px;
+  /* Pack title and text at the top; stretched rows made the gap under the
+     title differ from card to card in the four-column row. */
+  align-content: start;
+  gap: 4px;
   line-height: 1.45;
 }
 .howto li::before {
@@ -596,7 +635,7 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
   .howto.row li { padding: 16px 18px 16px 70px; }
 }
 .rules { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; line-height: 1.5; }
-.get-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.get-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .get-h { margin: 0; font-size: 17px; font-weight: 800; color: var(--ink); }
 .plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; line-height: 1.45; }
 @media (max-width: 640px) { .get-grid { grid-template-columns: minmax(0, 1fr); } }

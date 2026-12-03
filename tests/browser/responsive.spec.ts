@@ -83,7 +83,7 @@ test.describe("430px phone", () => {
   test("claimed domain with large price fits without overflow", async ({ page }) => {
     await page.goto("/domain/google.com");
     await expect(page.getByText("$4,280", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Tag History")).toBeVisible();
+    await expect(page.getByText("Tag history")).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 });
