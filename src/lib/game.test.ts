@@ -22,6 +22,18 @@ test("a first claim may offer more than the $5 minimum", () => {
   if (result.ok) assert.equal(result.record.priceCents, 1250);
 });
 
+test("a tag held at $5 refuses $7, takes exactly $10, and takes any larger offer such as $200", () => {
+  const held = record(500, "@old", 1);
+  assert.equal(quoteFor(held).nextPriceCents, 1000);
+  assert.deepEqual(applyTakeover(held, "@new", 1, 700), { ok: false, code: "WRONG_PRICE" });
+  assert.deepEqual(applyTakeover(held, "@new", 1, 999), { ok: false, code: "WRONG_PRICE" });
+  for (const offer of [1000, 1001, 20000, 100_000_000]) {
+    const result = applyTakeover(held, "@new", 1, offer);
+    assert.equal(result.ok, true, `offer ${offer} cents must be accepted`);
+    if (result.ok) assert.equal(result.record.priceCents, offer, "the offer itself becomes the new price");
+  }
+});
+
 test("$5 minimum increment wins below $500", () => {
   assert.equal(quoteFor(record(9400)).nextPriceCents, 9900);
 });
