@@ -25,3 +25,16 @@ export function rankForOffer(offerCents: number, otherPricesCents: readonly numb
   if (windowFull && above >= otherPricesCents.length) return `below #${otherPricesCents.length}`;
   return windowFull ? `#${above + 1}` : `#${above + 1} of ${otherPricesCents.length + 1}`;
 }
+
+/**
+ * Text for a quote request that failed with no specific error code.
+ *
+ * WHY status-based: before this, the box showed the raw server or platform
+ * string (for example "quote failed (503)" when the hosting platform rejected
+ * the request), which tells a buyer nothing about what to do next.
+ */
+export function quoteErrorMessage(status: number): string {
+  if (status === 429) return "Too many attempts. Wait a minute, then try again.";
+  if (status >= 500) return "The site is busy right now. Wait a moment, then try again.";
+  return "We could not prepare your offer. Reload the page, then try again.";
+}

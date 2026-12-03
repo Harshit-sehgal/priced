@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { money, quoteFor } from "@/lib/game.ts";
 import { NowTile } from "@/components/NowTile";
-import { parseAmountCents, rankForOffer } from "@/lib/offer.ts";
+import { parseAmountCents, quoteErrorMessage, rankForOffer } from "@/lib/offer.ts";
 
 type Props = {
   domain: string;
@@ -111,7 +111,7 @@ export function OfferBox(props: Props) {
         if (code === "ALREADY_HOLDER") throw new Error("You already hold this tag.");
         if (code === "INELIGIBLE") throw new Error("This domain cannot be claimed.");
         if (code === "OFFER_TOO_LOW") throw new Error(`Your offer must be at least ${money(minimumCents)}.`);
-        throw new Error(body.error ?? code ?? `quote failed (${res.status})`);
+        throw new Error(quoteErrorMessage(res.status));
       }
       const { quoteId } = (await res.json()) as { quoteId: string };
       router.push(`/takeover/${quoteId}`);
@@ -198,7 +198,7 @@ export function OfferBox(props: Props) {
           {buttonLabel}
         </button>
         <p className="offer-note">
-          Next you confirm you are 18 or older and pay at checkout. Your quote is valid for 5 minutes.
+          Next you confirm you are 18 or older and pay at checkout, where any sales tax or GST for your country is added. Your quote is valid for 5 minutes.
           If someone else gets the tag before your payment completes, you are refunded automatically.
         </p>
       </form>

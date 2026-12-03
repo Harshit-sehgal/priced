@@ -95,7 +95,7 @@ export default function AboutPage() {
           </li>
           <li>
             <strong>Confirm and pay.</strong>
-            <span>Confirm you are 18 or older and pay at checkout. Your quote is valid for 5 minutes.</span>
+            <span>Confirm you are 18 or older and pay at checkout, where any sales tax or GST for your country is added. Your quote is valid for 5 minutes.</span>
           </li>
           <li>
             <strong>Your name goes on the tag.</strong>
