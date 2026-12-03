@@ -2,6 +2,29 @@
 
 This file records current integration facts and historical execution evidence. Dodo product eligibility is confirmed by the owner.
 
+## Next.js security upgrade and full ranking — 2026-12-03
+
+`npm audit --omit=dev` reported a critical advisory set for `next`
+16.0.0–16.4.4 (including GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr). The
+code uses no `next/image`, no `use cache` and no server actions, so the RCE
+paths were probably unreachable; this was not proven. `next` and
+`eslint-config-next` moved from 16.3.8 to 16.4.6, `@opennextjs/cloudflare`
+to 1.20.19 (it requires next >= 16.4.5) and `wrangler` to 4.170.0.
+Overrides pin the build-only transitive packages `ws` (^8.23.0, via
+miniflare) and `terser` (^5.51.4, via @node-minify/terser) to fixed
+releases. `npm audit` now reports 0 vulnerabilities, including development
+dependencies.
+
+Verified locally: typecheck, lint, 257 unit/integration tests, 135 browser
+tests (1 skipped), `npm run cf:build`, and the built Worker served by
+`wrangler dev` (health, home, `/ranking`, a domain page, about and the home
+share image returned the expected status). A 25-racer demo race passed:
+1 winner, 15 stale refunds, no money lost. Not deployed at the time of this
+entry.
+
+The same branch adds `/ranking` (every held tag, 100 per page) and a "View
+all" link on the home page, which now shows the top 10.
+
 ## Owner-directed release policy — 2026-10-09
 
 The owner removed repository-defined launch gates. Items marked pending, blocked, or unverified remain factual status records, not release prerequisites. This policy does not change applicable law, provider terms, or runtime payment safeguards. At policy adoption, the last recorded Dodo and Worker configuration was Test Mode. The current Live-mode review is below.
