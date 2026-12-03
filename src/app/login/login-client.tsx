@@ -3,11 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
+import { loginErrorMessage } from "@/lib/login-errors";
 
 function LoginInner() {
   const params = useSearchParams();
   const next = params.get("next") || "/";
-  const urlError = params.get("error");
+  // Fixed copy per code; the raw query value is never rendered.
+  const urlError = loginErrorMessage(params.get("error"));
   const [busy, setBusy] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
   const [error, setError] = useState<string | null>(urlError);

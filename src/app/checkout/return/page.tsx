@@ -9,7 +9,9 @@ type Params = { searchParams: Promise<Record<string, string | string[] | undefin
 
 export default async function CheckoutReturnPage({ searchParams }: Params) {
   const sp = await searchParams;
-  const quoteId = typeof sp.quote_id === "string" ? sp.quote_id : null;
+  // If a provider ever appends "?payment_id=…" to a URL that already has a
+  // query, the quote id would carry that suffix; keep only the id itself.
+  const quoteId = typeof sp.quote_id === "string" ? (sp.quote_id.split("?")[0] ?? null) : null;
   const quote = quoteId ? await getQuote(quoteId) : null;
 
   // The provider's redirect status is untrusted display input; see checkoutReturnView.

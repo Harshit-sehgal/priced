@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { claimHandle, getViewer, demoViewer } from "@/lib/auth";
-import { rateLimit } from "@/lib/ratelimit";
+// rateLimitAll is the money-path limiter (fails closed when the real datastore
+// has no shared limiter). Each check stays a separate one-dimension call so
+// the per-user short-circuit below is preserved.
+import { rateLimitAll } from "@/lib/ratelimit";
 import { sanitizeInternalPath } from "@/lib/navigation";
 import { clientIp } from "@/lib/client-ip";
 
@@ -23,7 +26,7 @@ export async function POST(req: Request) {
   }
   if (!user) return NextResponse.json({ error: "login_required" }, { status: 401 });
 
-  if (!(await rateLimit(`handle:${user.id}`, 5, 60_000))) {
+  if (!(await rateLimitAll([{ key: `handle:${user.id}`, limit: 5, windowMs: 60_000 }]))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   // Deliberately NOT batched with the per-user check above. That one returns
@@ -32,7 +35,7 @@ export async function POST(req: Request) {
   // behaviour change, and the short-circuit also saves a Redis command on the
   // shared free-tier quota that the money-path limiters depend on.
   const ipForHandle = clientIp(req.headers);
-  if (!(await rateLimit(`handle:ip:${ipForHandle}`, 15, 60_000))) {
+  if (!(await rateLimitAll([{ key: `handle:ip:${ipForHandle}`, limit: 15, windowMs: 60_000 }]))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 

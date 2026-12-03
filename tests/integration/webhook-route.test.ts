@@ -210,3 +210,57 @@ test("webhook: a refund event is reconciled and acknowledged", async () => {
   assert.equal(body.refund, "charge.refunded");
   assert.equal((await listSalesForDomain(quote.domain)).length, 0, "a refund never mints a sale");
 });
+
+// A wrong signing key after a Live cutover rejects every genuine delivery
+// with 400 and writes no ledger row, so only the log can raise the alarm. A
+// delivery that carries the Standard-Webhooks headers is shaped like the real
+// provider and must be logged at error level (forwarded to ALERT_WEBHOOK_URL);
+// a bare probe without them stays a warning so scanners cannot page anyone.
+async function signatureLogLevel(headers: Record<string, string>): Promise<{ status: number; level: string | null }> {
+  const seen: Array<{ level: string; line: string }> = [];
+  const orig = { error: console.error, warn: console.warn, log: console.log };
+  console.error = (line: unknown) => void seen.push({ level: "error", line: String(line) });
+  console.warn = (line: unknown) => void seen.push({ level: "warn", line: String(line) });
+  console.log = (line: unknown) => void seen.push({ level: "info", line: String(line) });
+  try {
+    const res = (await webhookPOST(
+      new Request("http://localhost/api/webhooks/payments", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ id: "evt-badsig", type: "payment_intent.succeeded" }),
+      }),
+    )) as Response;
+    const hit = seen.find((s) => s.line.includes("webhook_signature_invalid"));
+    return { status: res.status, level: hit?.level ?? null };
+  } finally {
+    Object.assign(console, orig);
+  }
+}
+
+test("webhook: a provider-shaped delivery with a bad signature is logged at error level", async () => {
+  const r = await signatureLogLevel({
+    "x-demo-signature": "deadbeef",
+    "webhook-id": "msg_live_1",
+    "webhook-timestamp": String(Math.floor(Date.now() / 1000)),
+  });
+  assert.equal(r.status, 400);
+  assert.equal(r.level, "error");
+});
+
+test("webhook: a bare probe with a bad signature stays a warning", async () => {
+  const r = await signatureLogLevel({ "x-demo-signature": "deadbeef" });
+  assert.equal(r.status, 400);
+  assert.equal(r.level, "warn");
+});
+
+test("webhook: forged provider-shaped deliveries cannot flood the alert channel", async () => {
+  const headers = () => ({
+    "x-demo-signature": "deadbeef",
+    "webhook-id": `msg_flood_${Math.random()}`,
+    "webhook-timestamp": String(Math.floor(Date.now() / 1000)),
+  });
+  const levels: Array<string | null> = [];
+  for (let i = 0; i < 5; i++) levels.push((await signatureLogLevel(headers())).level);
+  assert.ok(levels.filter((l) => l === "error").length <= 1, `at most one error-level alert per window, got ${levels}`);
+  assert.ok(levels.every((l) => l === "error" || l === "warn"));
+});

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paymentConfigSummary } from "@/lib/payments";
 
 // See src/app/login/page.tsx: the proxy reads cookies on every matched route,
 // and OpenNext 500s a prerendered page that goes dynamic at request time.
@@ -214,12 +215,18 @@ export default function AboutPage() {
       </section>
 
       <section className="notice">
-        <strong>Right now this is a beta.</strong> It runs on free infrastructure with test
-        payments while the money path is being proven end to end. Before a single real rupee or
-        dollar changes hands, the legal documents get a professional review and the operating
-        entity, address, jurisdiction and grievance contact get confirmed. For support, email{" "}
-        <a href="mailto:social.official.me@gmail.com">social.official.me@gmail.com</a>. Until then,
-        treat everything here as a public beta that happens to have a test checkout.
+        {paymentConfigSummary().mode === "live" ? (
+          <>
+            <strong>Payments are real.</strong> Checkout is handled by Dodo Payments, and any sales
+            tax or GST for your country is added there.
+          </>
+        ) : (
+          <>
+            <strong>Payments currently run in test mode.</strong> No real money is charged, and
+            market data may be reset.
+          </>
+        )}{" "}
+        For support, email <a href="mailto:social.official.me@gmail.com">social.official.me@gmail.com</a>.
       </section>
     </article>
   );

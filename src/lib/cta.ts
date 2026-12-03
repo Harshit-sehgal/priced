@@ -49,18 +49,27 @@ export function validateCta(rawLabel: unknown, rawUrl: unknown, extraSelfHosts: 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (appUrl) {
     try {
-      selfHosts.add(new URL(appUrl).host.toLowerCase());
+      selfHosts.add(normalizeHost(new URL(appUrl).host));
     } catch {
       /* ignore */
     }
   }
   for (const host of extraSelfHosts) {
-    const clean = host?.trim().toLowerCase();
+    const clean = host ? normalizeHost(host) : "";
     if (clean) selfHosts.add(clean);
   }
-  if (selfHosts.has(parsed.host.toLowerCase())) return { ok: false, reason: "host_reserved" };
+  if (selfHosts.has(normalizeHost(parsed.host))) return { ok: false, reason: "host_reserved" };
 
   return { ok: true, label, url: parsed.toString() };
+}
+
+/**
+ * Compare hosts as DNS does: case-insensitive, and "host." is the same name as
+ * "host" (URL keeps the trailing dot, so `priced.game.` used to slip past the
+ * self-host check). The port, if any, is kept.
+ */
+function normalizeHost(host: string): string {
+  return host.trim().toLowerCase().replace(/\.+(?=(:\d+)?$)/, "");
 }
 
 export function validateBio(raw: unknown): { ok: true; bio: string | null } | { ok: false; reason: "bio_too_long" } {

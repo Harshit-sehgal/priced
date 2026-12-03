@@ -126,7 +126,7 @@ test("analytics: sanitizes PII/secret-like props but keeps safe ones", async () 
 
 test("analytics: non-object props and exotic session ids never 500", async () => {
   const res = (await analyticsPOST(
-    jsonRequest({ event: "share_visit", props: ["array", "props"], session_id: 42 }),
+    jsonRequest({ event: "share_clicked", props: ["array", "props"], session_id: 42 }),
   )) as StubResponse;
   assert.equal(res.status, 200);
 });

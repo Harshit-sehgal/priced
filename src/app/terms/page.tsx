@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paymentConfigSummary } from "@/lib/payments";
 
 // See src/app/login/page.tsx: the proxy reads cookies on every matched route,
 // and OpenNext 500s a prerendered page that goes dynamic at request time.
@@ -7,12 +8,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
+  const testMode = paymentConfigSummary().mode !== "live";
   return (
     <article className="stack narrow legal" style={{ maxWidth: 760 }}>
       <h1 className="display display-section">Terms of Service</h1>
       <p className="small muted">
-        Plain language, on purpose. These are the working terms for the beta. They get replaced by
-        professionally reviewed documents before real money is accepted — see{" "}
+        Plain language, on purpose. These are the terms for using Priced — see{" "}
         <a href="#status">Status of these terms</a> at the bottom.
       </p>
 
@@ -42,7 +43,9 @@ export default function TermsPage() {
         up to the next cent. You may enter any offer at or above that minimum, and your offer becomes
         the new displayed price. There is no auction or negotiation. The current holder cannot take their own tag. Prices are quoted
         and settled in <strong>US dollars</strong> only; a payment settled in another currency is
-        refunded rather than applied.
+        refunded rather than applied. Sales tax or GST for your country, if any, is calculated by
+        our payment provider and added on top of your offer at checkout; the tax is not part of the
+        displayed price and is refunded with the charge whenever a payment is refunded.
       </p>
       <p className="small muted" style={{ margin: 0 }}>
         The price is calculated by the server and the server&apos;s number is the one that counts. A
@@ -103,24 +106,24 @@ export default function TermsPage() {
 
       <h2 className="display" style={{ fontSize: 18 }}>10. Availability</h2>
       <p>
-        This is a beta running on free infrastructure. It may be slow, interrupted, or taken down
-        entirely, and market data may be reset during the beta. Nothing here is guaranteed to keep
-        existing.
+        Priced is a small independent service. It may be slow, interrupted, or taken down
+        entirely, and nothing here is guaranteed to keep existing.
+        {testMode ? " While payments run in test mode, market data may be reset." : null}
       </p>
 
       <h2 id="status" className="display" style={{ fontSize: 18 }}>
         11. Status of these terms
       </h2>
       <p>
-        These are plain-language working terms, not a finished legal agreement, and they have not
-        been reviewed by a lawyer. Before real money is accepted, they are replaced by documents
-        reviewed under the operating jurisdiction, naming the operating entity and address, the
-        grievance contact, governing law, and dispute-resolution process. Until then the beta runs
-        on test payments. Nothing here limits consumer rights you have by law.
+        These are plain-language terms and they have not been reviewed by a lawyer. They may be
+        updated; the version on this page is the one that applies.
+        {testMode ? " Payments currently run in test mode, so no real money is charged." : null}{" "}
+        Nothing here limits consumer rights you have by law. For questions, complaints or
+        grievances, email <a href="mailto:social.official.me@gmail.com">social.official.me@gmail.com</a>.
       </p>
 
       <p className="small muted">
-        Last updated with the beta. Contact:{" "}
+        Last updated 4 December 2026. Contact:{" "}
         <a href="mailto:social.official.me@gmail.com">social.official.me@gmail.com</a>. See also{" "}
         <Link href="/privacy">Privacy</Link> and <Link href="/refunds">Refunds</Link>.
       </p>

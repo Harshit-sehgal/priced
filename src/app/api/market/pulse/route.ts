@@ -2,6 +2,7 @@ import { listMarket, listRecentSales } from "@/lib/repo";
 import { rateLimit } from "@/lib/ratelimit";
 import { logEvent } from "@/lib/logger";
 import { clientIp } from "@/lib/client-ip";
+import { withinLocalTelemetryBudget } from "@/lib/view-events";
 
 export const dynamic = "force-dynamic";
 
@@ -37,16 +38,22 @@ const CACHE_HEADER = `public, max-age=0, s-maxage=${Math.floor(PULSE_TTL_MS / 10
  * Realtime clients never call this; polling clients depend on it.
  */
 export async function GET(req: Request) {
-  const ip = clientIp(req.headers);
-  if (!(await rateLimit(`pulse:ip:${ip}`, PULSE_IP_LIMIT, PULSE_WINDOW_MS))) {
-    return Response.json({ error: "rate_limited" }, { status: 429, headers: { "cache-control": "no-store" } });
-  }
-
+  // A cache hit costs nothing, so it is served before any limiter. The Redis
+  // limiter shares one free-tier Upstash database with the money-path
+  // limiters, which fail CLOSED: every command spent here on a request we
+  // could answer from memory brings checkout closer to a quota 429.
   const now = Date.now();
   const cached = g.__pricedPulse;
   if (cached && cached.expiresAt > now) {
     return Response.json({ v: cached.v }, { headers: { "cache-control": CACHE_HEADER } });
   }
+
+  const ip = clientIp(req.headers);
+  const limited = () =>
+    Response.json({ error: "rate_limited" }, { status: 429, headers: { "cache-control": "no-store" } });
+  // In-process budget before any network call (same gate as /api/analytics).
+  if (!withinLocalTelemetryBudget("pulse", ip)) return limited();
+  if (!(await rateLimit(`pulse:ip:${ip}`, PULSE_IP_LIMIT, PULSE_WINDOW_MS))) return limited();
 
   try {
     const [rows, latest] = await Promise.all([listMarket(200), listRecentSales(1)]);

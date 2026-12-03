@@ -249,9 +249,13 @@ test("pulse: demo polling works and is capped per IP", async () => {
   assert.ok(typeof ((await first.json()) as { v?: string }).v === "string");
 
   // One polling tab costs 12 requests/minute; the ceiling leaves room for
-  // several tabs behind one NAT and still bounds a scripted flood.
+  // several tabs behind one NAT and still bounds a scripted flood. Cache hits
+  // are served before the limiter (they cost no backend query and must not
+  // spend shared Redis commands), so expire the cache to exercise the
+  // backend path the cap actually protects.
   let limitedAt = -1;
   for (let i = 1; i <= 200; i++) {
+    delete (globalThis as { __pricedPulse?: unknown }).__pricedPulse;
     const res = (await pulseGET(pulseRequest(ip))) as Response;
     if (res.status === 429) {
       limitedAt = i;

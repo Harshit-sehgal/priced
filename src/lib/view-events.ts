@@ -170,7 +170,8 @@ export function isBotUserAgent(userAgent: string | null | undefined): boolean {
  * Never throws; returns false when it cannot prove the view is countable.
  */
 export async function shouldCountView(args: {
-  event: ViewEvent;
+  // cta_clicked reuses the same dedupe so a click loop counts once.
+  event: ViewEvent | "cta_clicked";
   resource: string;
   ip: string | null | undefined;
   userAgent: string | null | undefined;

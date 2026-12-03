@@ -42,10 +42,20 @@ export async function GET(req: Request) {
   const doRedisCheck = url.searchParams.get("check") === "redis";
   const doOriginCheck = url.searchParams.get("check") === "origin";
 
+  // Which payment environment is active is not a secret, and a Live cutover
+  // cannot otherwise be verified without reading Worker secrets.
+  const { paymentConfigSummary } = await import("@/lib/payments");
+  const payments = paymentConfigSummary();
   const base: Record<string, unknown> = {
     ok: true,
     ts: new Date().toISOString(),
+    payments,
   };
+  // An unrecognised DODO_PAYMENTS_MODE refuses every checkout and webhook.
+  // Fail the liveness probe so the 15-minute uptime workflow raises it.
+  if (payments.mode === "invalid") {
+    return Response.json({ ...base, ok: false }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
 
   // Config-drift probe: does NEXT_PUBLIC_APP_URL still match where we are
   // actually served from?

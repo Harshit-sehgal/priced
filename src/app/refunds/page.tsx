@@ -27,6 +27,10 @@ export default function RefundsPage() {
           going through, so your quote was out of date.
         </li>
         <li>
+          <strong>Your quote expired.</strong> Quotes hold for five minutes. A payment that
+          completes after that is refunded and you can get a fresh price.
+        </li>
+        <li>
           <strong>The amount didn&apos;t match</strong> the offer you selected, or arrived in a currency
           we do not settle in.
         </li>
@@ -44,8 +48,9 @@ export default function RefundsPage() {
         </li>
       </ul>
       <p className="small muted" style={{ margin: 0 }}>
-        Refunds go back to the original payment method through our payment provider. How quickly it
-        appears is up to your bank, not us — typically a few business days.
+        Refunds are for the whole charge, including any sales tax or GST that was added at
+        checkout, and go back to the original payment method through our payment provider. How
+        quickly it appears is up to your bank, not us — typically a few business days.
       </p>
 
       <h2 className="display" style={{ fontSize: 18 }}>A completed takeover is not refundable</h2>
@@ -80,9 +85,10 @@ export default function RefundsPage() {
       <h2 className="display" style={{ fontSize: 18 }}>Chargebacks</h2>
       <p>
         If something is wrong, please ask us first — it is faster than a chargeback and we can
-        usually just fix it. Disputes raised with your bank are recorded and answered. Using
-        chargebacks to reverse takeovers you intended to make is payment fraud under the{" "}
-        <Link href="/terms">Terms</Link> and ends the account.
+        usually just fix it. Disputes raised with your bank are recorded and reviewed by a person;
+        a dispute does not change who holds a tag on its own. Using chargebacks to reverse takeovers
+        you intended to make is payment fraud under the <Link href="/terms">Terms</Link>, and the
+        operator may suspend the account.
       </p>
 
       <h2 className="display" style={{ fontSize: 18 }}>Getting in touch</h2>
@@ -93,7 +99,7 @@ export default function RefundsPage() {
       </p>
 
       <p className="small muted">
-        Plain-language beta policy, not a lawyer-reviewed document. Nothing here limits refund or
+        Plain-language policy, not a lawyer-reviewed document. Nothing here limits refund or
         consumer rights you have by law or through your payment provider.
       </p>
     </article>
