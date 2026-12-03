@@ -54,6 +54,12 @@ export async function POST(req: Request) {
     webhookId: req.headers.get("webhook-id"),
     webhookTimestamp: req.headers.get("webhook-timestamp"),
   });
+  // A rejected delivery that carries the Standard-Webhooks id + timestamp is
+  // shaped like the real provider: after a Live cutover with the wrong signing
+  // key, every genuine payment lands here with no ledger row, so it must alert
+  // (error level is forwarded to ALERT_WEBHOOK_URL). Bare probes stay warnings.
+  const invalidSignatureLevel =
+    signature && req.headers.get("webhook-id") && req.headers.get("webhook-timestamp") ? "error" : "warn";
   // A stale-but-signed delivery carries a cryptographically valid event older
   // than the freshness window. Verification reports it as a failure, but the
   // event inside is still parseable and must flow through the money pipeline
@@ -72,7 +78,7 @@ export async function POST(req: Request) {
       // deliberately skips HMAC work. `parseStaleWebhookEvent` re-verifies
       // with freshness disabled, so report its result rather than leaking the
       // pre-filter's `stale_timestamp` reason for a forged delivery.
-      logEvent("webhook_signature_invalid", "warn", { provider: provider.name, reason: stale.reason });
+      logEvent("webhook_signature_invalid", invalidSignatureLevel, { provider: provider.name, reason: stale.reason });
       return Response.json({ error: "invalid_signature", reason: stale.reason }, { status: 400 });
     }
     logEvent("webhook_stale_but_signed", "warn", {
@@ -83,7 +89,7 @@ export async function POST(req: Request) {
     });
     event = stale.event;
   } else {
-    logEvent("webhook_signature_invalid", "warn", { provider: provider.name, reason: verification.reason });
+    logEvent("webhook_signature_invalid", invalidSignatureLevel, { provider: provider.name, reason: verification.reason });
     return Response.json({ error: "invalid_signature", reason: verification.reason }, { status: 400 });
   }
 

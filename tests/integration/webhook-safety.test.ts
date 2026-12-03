@@ -355,10 +355,12 @@ test("missing quote metadata stays retryable when the provider refund fails", as
     process.env.DODO_PAYMENTS_PRODUCT_ID = "pdt_test_123";
     process.env.DODO_PAYMENTS_WEBHOOK_KEY = "test-webhook-secret";
     delete process.env.STRIPE_SECRET_KEY;
+    // A definite rejection (4xx). A 5xx is indeterminate and parks in manual
+    // review instead; see tests/integration/dodo-live-readiness.test.ts.
     globalThis.fetch = (async () => ({
       ok: false,
-      status: 503,
-      text: async () => "provider unavailable",
+      status: 400,
+      text: async () => "provider rejected the refund",
     })) as unknown as typeof fetch;
 
     const result = await processSucceededPayment({

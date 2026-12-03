@@ -65,20 +65,30 @@ jobs:
             "$base/payment_events?select=provider,provider_event_id,provider_payment_id,event_type,error,created_at&status=eq.error&order=created_at.desc&limit=100" \
             -H "$hdr_key" -H "$hdr_auth")
 
+          # Chargebacks. The app records them but never changes ownership, and
+          # the evidence deadline is short, so any dispute from the last 14 days
+          # keeps the alert open until someone has looked at it.
+          since=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          disputes=$(curl --fail --silent --show-error --max-time 60 \
+            "$base/payment_disputes?select=provider,provider_payment_id,provider_dispute_id,event_type,stage,status,amount_cents,currency,created_at&created_at=gte.${since}&order=created_at.desc&limit=100" \
+            -H "$hdr_key" -H "$hdr_auth")
+
           n_refunds=$(printf '%s' "$refunds" | jq 'if type=="array" then length else -1 end')
           n_events=$(printf '%s' "$events"  | jq 'if type=="array" then length else -1 end')
+          n_disputes=$(printf '%s' "$disputes" | jq 'if type=="array" then length else -1 end')
 
           # A non-array response means we could not read the ledger. Fail loudly
           # rather than report a false all-clear.
-          if [ "$n_refunds" -lt 0 ] || [ "$n_events" -lt 0 ]; then
-            echo "::error::Unexpected ledger response: refunds=$n_refunds events=$n_events"
+          if [ "$n_refunds" -lt 0 ] || [ "$n_events" -lt 0 ] || [ "$n_disputes" -lt 0 ]; then
+            echo "::error::Unexpected ledger response: refunds=$n_refunds events=$n_events disputes=$n_disputes"
             exit 1
           fi
 
-          echo "refunds=$n_refunds  events=$n_events"
+          echo "refunds=$n_refunds  events=$n_events  disputes=$n_disputes"
           echo "n_refunds=$n_refunds" >> "$GITHUB_OUTPUT"
           echo "n_events=$n_events" >> "$GITHUB_OUTPUT"
-          if [ "$n_refunds" -gt 0 ] || [ "$n_events" -gt 0 ]; then
+          echo "n_disputes=$n_disputes" >> "$GITHUB_OUTPUT"
+          if [ "$n_refunds" -gt 0 ] || [ "$n_events" -gt 0 ] || [ "$n_disputes" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
@@ -90,6 +100,9 @@ jobs:
             echo "MONEY_EOF"
             echo "events_json<<MONEY_EOF"
             printf '%s' "$events" | jq '.'
+            echo "MONEY_EOF"
+            echo "disputes_json<<MONEY_EOF"
+            printf '%s' "$disputes" | jq '.'
             echo "MONEY_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -104,8 +117,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           N_REFUNDS: ${{ steps.scan.outputs.n_refunds }}
           N_EVENTS: ${{ steps.scan.outputs.n_events }}
+          N_DISPUTES: ${{ steps.scan.outputs.n_disputes }}
           REFUNDS_JSON: ${{ steps.scan.outputs.refunds_json }}
           EVENTS_JSON: ${{ steps.scan.outputs.events_json }}
+          DISPUTES_JSON: ${{ steps.scan.outputs.disputes_json }}
         run: |
           set -euo pipefail
           gh label create money-alert \
@@ -119,6 +134,7 @@ jobs:
 
           - refunds not completed (failed / manual_review): **${N_REFUNDS}**
           - payment_events in error state: **${N_EVENTS}**
+          - disputes / chargebacks in the last 14 days: **${N_DISPUTES}** (respond in the Dodo dashboard before the evidence deadline)
 
           Operator runbook: DEPLOY.md §8 (structured events) and \`db/ops.sql\` (manual refund/audit).
           Reconcile in the provider dashboard, then confirm the ledger row flips to \`succeeded\`.
@@ -135,6 +151,14 @@ jobs:
 
           \`\`\`json
           ${EVENTS_JSON}
+          \`\`\`
+
+          </details>
+
+          <details><summary>disputes</summary>
+
+          \`\`\`json
+          ${DISPUTES_JSON}
           \`\`\`
 
           </details>
@@ -173,7 +197,7 @@ jobs:
           existing=$(gh issue list --label money-alert --state open --limit 1 --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue close "$existing" \
-              --comment "Resolved: the scheduled scan found no unresolved refunds or errored payment events."
+              --comment "Resolved: the scheduled scan found no unresolved refunds, errored payment events, or recent disputes."
             echo "Closed money-alert issue #$existing"
           fi
 

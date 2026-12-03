@@ -513,7 +513,12 @@ export class DodoPaymentsProvider implements PaymentProvider {
   private get baseUrl(): string {
     const override = process.env.DODO_PAYMENTS_BASE_URL?.trim();
     if (override) return override.replace(/\/+$/, "");
-    const mode = (process.env.DODO_PAYMENTS_MODE ?? "test").toLowerCase();
+    const mode = dodoPaymentMode();
+    if (mode === "invalid") {
+      // Fail closed: never guess a host. A Live key sent to the test host (or
+      // the reverse) fails anyway, but with no visible cause.
+      throw new ProviderNotConfiguredError("dodo");
+    }
     return mode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
   }
 
@@ -593,9 +598,12 @@ export class DodoPaymentsProvider implements PaymentProvider {
     // after a timeout could refund twice. Every outcome where the request may
     // have been executed is returned with `indeterminate: true`, which the
     // ledger turns into a terminal manual-review — never a retry.
+    // Resolved outside the try: a misconfigured mode must throw (nothing was
+    // sent, so the caller records a retryable failure), not look indeterminate.
+    const refundsUrl = `${this.baseUrl}/refunds`;
     let res: Response;
     try {
-      res = await fetch(`${this.baseUrl}/refunds`, {
+      res = await fetch(refundsUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -608,9 +616,14 @@ export class DodoPaymentsProvider implements PaymentProvider {
       return { ok: false, indeterminate: true, error: e instanceof Error ? e.message : String(e) };
     }
     if (!res.ok) {
-      // The provider answered with an error status: nothing was refunded.
       const detail = await res.text().catch(() => "");
-      return { ok: false, error: `dodo refund http ${res.status}: ${detail.slice(0, 300)}` };
+      const error = `dodo refund http ${res.status}: ${detail.slice(0, 300)}`;
+      // A 5xx (including Cloudflare 52x) or 408 can come from a gateway after
+      // Dodo already executed the refund. Treating it as "nothing refunded"
+      // let a later retry finalize a sale for a refunded payment, so park it
+      // for manual review like a timeout. A 4xx is a definite rejection.
+      if (res.status >= 500 || res.status === 408) return { ok: false, indeterminate: true, error };
+      return { ok: false, error };
     }
     let body: { status?: unknown; refund_id?: unknown } | null = null;
     try {
@@ -974,7 +987,32 @@ export function getConfiguredProviderName(): "dodo" | "stripe" | "demo" {
  * this first so the failure is a clean 503 with no provider call attempted.
  */
 export function isPaymentConfigConsistent(): boolean {
-  return (getConfiguredProviderName() !== "demo") === isProdDatastore;
+  const provider = getConfiguredProviderName();
+  if (provider === "dodo" && dodoPaymentMode() === "invalid") return false;
+  return (provider !== "demo") === isProdDatastore;
+}
+
+/**
+ * The Dodo environment this Worker talks to. Unset means "test" (historical
+ * default). Whitespace and case are tolerated because the value is pasted into
+ * a secret field; any other value is "invalid" and fails closed rather than
+ * silently selecting the test host for a Live key.
+ */
+export function dodoPaymentMode(): "test" | "live" | "invalid" {
+  const raw = (process.env.DODO_PAYMENTS_MODE ?? "").trim().toLowerCase();
+  if (raw === "" || raw === "test") return "test";
+  if (raw === "live") return "live";
+  return "invalid";
+}
+
+/** Non-secret payment configuration, safe to expose on the health probe. */
+export function paymentConfigSummary(): { provider: "dodo" | "stripe" | "demo"; mode: string } {
+  const provider = getConfiguredProviderName();
+  if (provider === "dodo") return { provider, mode: dodoPaymentMode() };
+  if (provider === "stripe") {
+    return { provider, mode: process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ? "live" : "test" };
+  }
+  return { provider, mode: "demo" };
 }
 
 /**

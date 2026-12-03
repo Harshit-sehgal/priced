@@ -42,9 +42,13 @@ export async function GET(req: Request) {
   const doRedisCheck = url.searchParams.get("check") === "redis";
   const doOriginCheck = url.searchParams.get("check") === "origin";
 
+  // Which payment environment is active is not a secret, and a Live cutover
+  // cannot otherwise be verified without reading Worker secrets.
+  const { paymentConfigSummary } = await import("@/lib/payments");
   const base: Record<string, unknown> = {
     ok: true,
     ts: new Date().toISOString(),
+    payments: paymentConfigSummary(),
   };
 
   // Config-drift probe: does NEXT_PUBLIC_APP_URL still match where we are

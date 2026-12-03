@@ -257,15 +257,25 @@ test("dodo refund marks unknown outcomes as indeterminate, never retryable", asy
     assert.equal(aborted.ok, false);
     assert.equal(aborted.indeterminate, true, "a timeout must be terminal-indeterminate");
 
-    // 2. HTTP 500: the provider answered, nothing refunded -> retryable.
+    // 2a. HTTP 4xx: the provider rejected the request, nothing refunded -> retryable.
+    globalThis.fetch = (async () => ({
+      ok: false,
+      status: 422,
+      text: async () => "invalid request",
+    })) as unknown as typeof fetch;
+    const rejected = await provider.refundPayment({ paymentId: "pay_422", reason: "stale", idempotencyKey: "k2" });
+    assert.equal(rejected.ok, false);
+    assert.notEqual(rejected.indeterminate, true, "a 4xx rejection is a definitive failure");
+
+    // 2b. HTTP 5xx: a gateway may answer after the refund executed -> indeterminate.
     globalThis.fetch = (async () => ({
       ok: false,
       status: 500,
       text: async () => "upstream error",
     })) as unknown as typeof fetch;
-    const httpError = await provider.refundPayment({ paymentId: "pay_500", reason: "stale", idempotencyKey: "k2" });
+    const httpError = await provider.refundPayment({ paymentId: "pay_500", reason: "stale", idempotencyKey: "k2b" });
     assert.equal(httpError.ok, false);
-    assert.notEqual(httpError.indeterminate, true, "an HTTP error is a definitive failure");
+    assert.equal(httpError.indeterminate, true, "a 5xx may have executed, so it is indeterminate");
 
     // 3. HTTP 200 with an unrecognized body: the refund may have been accepted.
     globalThis.fetch = (async () => ({
