@@ -536,6 +536,53 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
   .offer-input input { font-size: 26px; padding: 12px 6px; }
 }
 
+/* ============ explainer: how it works ============ */
+.toc a { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; box-shadow: var(--raise-sm); color: var(--accent); }
+.toc a:hover { text-decoration: none; box-shadow: var(--press-sm); }
+.howto { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 14px; }
+.howto li {
+  counter-increment: step;
+  border-radius: 20px;
+  box-shadow: var(--raise-sm);
+  padding: 16px 18px 16px 70px;
+  position: relative;
+  display: grid;
+  gap: 2px;
+  line-height: 1.45;
+}
+.howto li::before {
+  content: counter(step);
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  box-shadow: var(--press-sm);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--accent);
+}
+.howto li span { color: var(--ink-soft); }
+.howto.row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.howto.row li { padding: 62px 16px 16px; }
+.howto.row li::before { top: 14px; left: 16px; }
+@media (max-width: 860px) { .howto.row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .howto.row { grid-template-columns: minmax(0, 1fr); }
+  .howto.row li { padding: 16px 18px 16px 70px; }
+}
+.rules { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; line-height: 1.5; }
+.get-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.get-h { margin: 0; font-size: 17px; font-weight: 800; color: var(--ink); }
+.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; line-height: 1.45; }
+@media (max-width: 640px) { .get-grid { grid-template-columns: minmax(0, 1fr); } }
+.myths { margin: 0; display: grid; gap: 12px; }
+.myths > div { border-radius: 18px; box-shadow: var(--press-sm); padding: 14px 18px; display: grid; gap: 4px; }
+.myths dt { font-weight: 800; }
+.myths dd { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+
 /* ============ age dialog ============ */
 .age-dialog {
   width: min(520px, calc(100% - 32px));

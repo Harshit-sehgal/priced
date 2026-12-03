@@ -140,6 +140,19 @@ export default async function Home() {
         </section>
       ) : null}
 
+      <section className="stack" aria-labelledby="how-it-works">
+        <div className="row-split">
+          <h2 id="how-it-works" className="display display-section">How it works</h2>
+          <Link href="/about" className="small">Read the full explanation</Link>
+        </div>
+        <ol className="howto row">
+          <li><strong>Find a tag.</strong><span>Search any domain. Unclaimed tags start at $5.</span></li>
+          <li><strong>Pay the price.</strong><span>The minimum or more. You see your new rank before you pay.</span></li>
+          <li><strong>Your name goes on it.</strong><span>On the tag and in the ranking, highest price first.</span></li>
+          <li><strong>Until someone pays more.</strong><span>Then their name replaces yours. You get nothing back.</span></li>
+        </ol>
+      </section>
+
       <section className="notice">
         <strong>What am I buying?</strong> The right for this website to publicly show your handle
         on a domain&apos;s price tag until somebody pays more and takes it. No domain registration,
