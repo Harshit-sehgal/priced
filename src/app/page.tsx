@@ -80,13 +80,11 @@ export default async function Home() {
     6,
   );
 
-  // The link closes whichever ranking section comes last, so it reads as the
-  // end of the list it extends.
-  const viewAll = rows.length > 0 ? (
-    <div className="view-all">
-      <Link href="/ranking" className="btn">View all</Link>
-      {hasMore ? <span className="small muted">Showing the top {HOME_RANKING_SIZE}.</span> : null}
-    </div>
+  // "View all" sits in the ranking's heading row, where a reader looks for it
+  // before scrolling. When the home list is cut off, a full-width button also
+  // ends the list, so the next step is right where the reader runs out of rows.
+  const viewAllEnd = hasMore ? (
+    <Link href="/ranking" className="btn btn-block">View all · ranks {HOME_RANKING_SIZE + 1} and below</Link>
   ) : null;
 
   return (
@@ -108,21 +106,23 @@ export default async function Home() {
       </section>
 
       <section className="stack" aria-labelledby="top-three">
-        <h2 id="top-three" className="display display-section">Top three</h2>
+        <div className="row-split section-head">
+          <h2 id="top-three" className="display display-section">Top three</h2>
+          {rows.length > 0 ? <Link href="/ranking" className="btn btn-sm">View all</Link> : null}
+        </div>
         {/* Rank shows through size and height only: #2 · #1 · #3 on one baseline. */}
         <div className="podium" role="list" aria-label="Top three by price">
           <TopTile row={first} place={1} />
           <TopTile row={second} place={2} />
           <TopTile row={third} place={3} />
         </div>
-        {rest.length === 0 ? viewAll : null}
       </section>
 
       {rest.length > 0 ? (
         <section className="stack" aria-labelledby="everyone-else">
           <h2 id="everyone-else" className="display display-section">Everyone else</h2>
           <RankList rows={rest} firstRank={4} />
-          {viewAll}
+          {viewAllEnd}
         </section>
       ) : null}
 

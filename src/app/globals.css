@@ -382,9 +382,9 @@ button, input, textarea { font-family: inherit; }
 .stack-md > .btn:not(.btn-block),
 .stack-lg > .btn:not(.btn-block) { align-self: flex-start; }
 .page-head { display: flex; flex-direction: column; gap: var(--space-3); }
-/* "View all" under the home ranking: centred, so it closes the list
-   symmetrically instead of hanging off one edge. */
-.view-all { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-top: var(--space-3); }
+/* A section heading with one action on its right, centred on the heading's
+   line instead of sitting on its baseline. */
+.section-head { align-items: center; }
 /* Previous · page · next under the full ranking: three equal columns, so the
    page number stays centred when only one button is present. */
 .pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); }
