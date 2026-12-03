@@ -4,6 +4,7 @@ import { money, quoteFor } from "@/lib/game.ts";
 import { getDomain, getDomainForDisplay, getProfileByHandle, getSale, isDomainReserved, listMarket, listSalesForDomain, type RepoDomain } from "@/lib/repo";
 import { OfferBox } from "@/components/OfferBox";
 import { NowTile } from "@/components/NowTile";
+import { PriceRule } from "@/components/PriceRule";
 import { nowMs } from "@/lib/time.ts";
 import { ShareButtons } from "@/components/ShareButtons";
 import { HistoryLedger } from "@/components/HistoryLedger";
@@ -44,8 +45,9 @@ const REJECTION_COPY: Record<string, string> = {
 const LEDGER_PAGE_SIZE = 30;
 
 // How much of the ranking the page loads to place this tag and a new offer.
-// listMarket over-fetches up to 1,000 rows, so 500 is its safe ceiling.
-const RANK_WINDOW = 500;
+// Same window as the homepage ranking; beyond it the page says "below #N"
+// instead of reading the whole market on every view and live refresh.
+const RANK_WINDOW = 100;
 
 async function loadDomain(raw: string): Promise<{ canonical: string | null; reason: string; row: RepoDomain | null; sales: Awaited<ReturnType<typeof listSalesForDomain>> }> {
   const { evaluateDomain } = await import("@/lib/domains.ts");
@@ -171,7 +173,7 @@ export default async function DomainPage({ params, searchParams }: Params & { se
     !unclaimed && !reserved
       ? (isAuthConfigured ? getSessionUser().catch(() => null) : Promise.resolve(demoViewer().user))
       : Promise.resolve(null),
-    reserved ? Promise.resolve([] as RepoDomain[]) : listMarket(RANK_WINDOW).catch(() => [] as RepoDomain[]),
+    reserved ? Promise.resolve(null) : listMarket(RANK_WINDOW).catch(() => null),
   ]);
   const youHold = !!viewer && !unclaimed && viewer.id === row?.holderUserId;
   const canShare = !!shareSaleId && youHold;
@@ -186,14 +188,15 @@ export default async function DomainPage({ params, searchParams }: Params & { se
   // Rank is said once, as "#n of N", in listMarket's order: highest price
   // first, equal prices by the tag's first claim. Beyond the loaded window the exact place
   // is unknown, so the page says so instead of guessing.
-  const windowFull = market.length >= RANK_WINDOW;
-  const place = market.findIndex((m) => m.domain === canonical);
-  const currentRankLabel = unclaimed
+  // A failed ranking read shows no rank at all, never a wrong one.
+  const windowFull = !!market && market.length >= RANK_WINDOW;
+  const place = market ? market.findIndex((m) => m.domain === canonical) : -1;
+  const currentRankLabel = unclaimed || !market
     ? null
     : place >= 0
       ? `#${place + 1}${windowFull ? "" : ` of ${market.length}`}`
-      : `outside the top ${RANK_WINDOW}`;
-  const otherPricesCents = market.filter((m) => m.domain !== canonical).map((m) => m.priceCents);
+      : `below #${RANK_WINDOW}`;
+  const otherPricesCents = market ? market.filter((m) => m.domain !== canonical).map((m) => m.priceCents) : null;
   // claimed_at is the tag's first-ever claim, so time held comes from the
   // sale that made the current holder the holder.
   const holderSince = !unclaimed && latestSale && latestSale.buyerUserId === row?.holderUserId ? latestSale.createdAt : null;
@@ -226,8 +229,8 @@ export default async function DomainPage({ params, searchParams }: Params & { se
                 <><span className="key">Unranked</span><span>Never held</span></>
               ) : (
                 <>
-                  <span className="key">{currentRankLabel}</span>
-                  {heldDays != null ? <span>Held for {heldDays} {heldDays === 1 ? "day" : "days"}</span> : null}
+                  {currentRankLabel ? <span className="key">{currentRankLabel}</span> : null}
+                  {heldDays != null ? <span>{heldDays === 0 ? "Held since today" : `Held for ${heldDays} ${heldDays === 1 ? "day" : "days"}`}</span> : null}
                   <span>{salesLabel}</span>
                 </>
               )}
@@ -266,7 +269,6 @@ export default async function DomainPage({ params, searchParams }: Params & { se
                 domain={canonical}
                 kind={unclaimed ? "claim" : "takeover"}
                 minimumCents={quote.nextPriceCents}
-                expectedVersion={unclaimed ? undefined : row!.version}
                 holderHandle={unclaimed ? null : row!.holderHandle}
                 priceCents={unclaimed ? 0 : row!.priceCents}
                 otherPricesCents={otherPricesCents}
@@ -285,29 +287,12 @@ export default async function DomainPage({ params, searchParams }: Params & { se
             ) : null}
 
             {unclaimed ? null : (
-              <div className="panel">
-                <div className="panel-header">
-                  <span className="eyebrow">How this price is calculated</span>
-                </div>
-                <div className="panel-body">
-                  <div className="calc-grid">
-                    <span>Current price</span>
-                    <span className="money">{money(quote.currentPriceCents)}</span>
-
-                    <span>1% of current</span>
-                    <span className="money">{money(quote.percentIncrementCents)}</span>
-
-                    <span>Minimum increase ($5 floor)</span>
-                    <span className="money">{money(quote.minimumIncrementCents)}</span>
-
-                    <span className="calc-total">Required increase (the larger)</span>
-                    <span className="money calc-total">{money(quote.requiredIncrementCents)}</span>
-
-                    <span className="calc-total">Next price</span>
-                    <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
-                  </div>
-                </div>
-              </div>
+              <PriceRule
+                currentCents={quote.currentPriceCents}
+                floorCents={quote.minimumIncrementCents}
+                percentCents={quote.percentIncrementCents}
+                nextCents={quote.nextPriceCents}
+              />
             )}
           </>
         )}

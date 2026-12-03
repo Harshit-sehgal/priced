@@ -1,19 +1,25 @@
 /**
- * Famous domains the homepage offers for a $5 first claim. The ranking it is
- * given is truncated, so absence from the ranking does not prove a domain is
- * unclaimed: each remaining candidate's real holder is looked up first. A
- * failed lookup drops the candidate, because offering a held tag for $5 is
- * worse than offering one suggestion fewer.
+ * Famous domains the homepage offers for a $5 first claim.
+ *
+ * The ranking the page loads is truncated, so absence from it does not prove
+ * a domain is unclaimed. A candidate is offered only when the datastore read
+ * shows it has no holder, and it is not on the operator's reserved list. When
+ * the read itself failed (`holders` is null), nothing is offered: offering a
+ * held or reserved tag for $5 is worse than offering no suggestion.
  */
-export async function unclaimedSuggestions(
+export function unclaimedSuggestions(
   candidates: readonly string[],
-  ranked: ReadonlySet<string>,
-  holderOf: (domain: string) => Promise<string | null>,
+  input: {
+    ranked: ReadonlySet<string>;
+    reserved: ReadonlySet<string>;
+    /** domain → holder id (null when unheld) for every candidate the datastore knows; null when the read failed. */
+    holders: ReadonlyMap<string, string | null> | null;
+  },
   limit: number,
-): Promise<string[]> {
-  const pending = candidates.filter((d) => !ranked.has(d));
-  const checked = await Promise.all(
-    pending.map((d) => holderOf(d).then((holder) => (holder ? null : d)).catch(() => null)),
-  );
-  return checked.filter((d): d is string => d !== null).slice(0, limit);
+): string[] {
+  if (!input.holders) return [];
+  const holders = input.holders;
+  return candidates
+    .filter((d) => !input.ranked.has(d) && !input.reserved.has(d) && !holders.get(d))
+    .slice(0, limit);
 }

@@ -25,7 +25,7 @@ The homepage is one ranking of held tags:
 
 1. Highest current price first.
 2. Equal prices: the tag whose first claim (`claimed_at`) is earlier ranks higher.
-3. Unclaimed tags come last. The homepage suggests famous unclaimed domains only after it checks that nobody holds them.
+3. Unclaimed tags come last. The homepage suggests famous unclaimed domains only after one batch read shows nobody holds them and they are not operator-reserved. If that read fails, it shows no suggestions.
 
 The user-facing explanation, including common misconceptions, is the `/about` page.
 

@@ -99,6 +99,15 @@ export async function getDomainForDisplay(domain: string): Promise<RepoDomain | 
   return mem().domains.get(d) ?? null;
 }
 
+export async function getDomains(domains: readonly string[]): Promise<RepoDomain[]> {
+  const out: RepoDomain[] = [];
+  for (const raw of domains) {
+    const row = mem().domains.get(normalizeDomain(raw));
+    if (row) out.push(row);
+  }
+  return out;
+}
+
 export async function listMarket(limit = DEFAULT_MARKET_LIMIT): Promise<RepoDomain[]> {
   // Mirrors the Supabase path: reserved tags are dropped from listings too.
   // There is no operator blocklist without a database, so only the static one

@@ -124,6 +124,14 @@ export async function getDomainForDisplay(domain: string): Promise<RepoDomain | 
   return data ? toDomain(data) : null;
 }
 
+export async function getDomains(domains: readonly string[]): Promise<RepoDomain[]> {
+  const names = [...new Set(domains.map((d) => normalizeDomain(d)).filter(Boolean))];
+  if (names.length === 0) return [];
+  const { data, error } = await client().from("domains").select("*").in("domain", names);
+  if (error) throw error;
+  return (data ?? []).map(toDomain);
+}
+
 export async function listMarket(limit = DEFAULT_MARKET_LIMIT): Promise<RepoDomain[]> {
   const { data, error } = await client()
     .from("domains")

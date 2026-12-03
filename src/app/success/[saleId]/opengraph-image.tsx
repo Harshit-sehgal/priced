@@ -47,12 +47,12 @@ export default async function SaleOgImage({ params }: { params: Promise<{ saleId
   return new ImageResponse(
     (
       <OgFrame action={stillHolds ? `Take it for ${money(next!.nextPriceCents)}` : "Search any domain on Priced"}>
-        <OgLabel>TAG TAKEN</OgLabel>
+        <OgLabel>{sale && !sale.previousHolderHandle ? "FIRST CLAIM" : "TAG TAKEN"}</OgLabel>
         <div style={{ display: "flex", fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05 }}>
           {sale ? `@${sale.buyerHandle}` : "Receipt not found"}
         </div>
         <div style={{ display: "flex", fontSize: 32, color: OG.soft }}>
-          {sale ? `took ${sale.domain}${sale.previousHolderHandle ? ` from @${sale.previousHolderHandle}` : ""}` : ""}
+          {sale ? (sale.previousHolderHandle ? `took ${sale.domain} from @${sale.previousHolderHandle}` : `claimed ${sale.domain}`) : ""}
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 6 }}>
           <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>{sale ? money(sale.priceCents) : "—"}</span>

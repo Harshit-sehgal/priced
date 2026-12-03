@@ -4,41 +4,20 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { money, quoteFor } from "@/lib/game.ts";
 import { NowTile } from "@/components/NowTile";
+import { parseAmountCents, rankForOffer } from "@/lib/offer.ts";
 
 type Props = {
   domain: string;
   kind: "claim" | "takeover";
   /** Server-computed minimum offer for this market version. */
   minimumCents: number;
-  expectedVersion?: number;
   holderHandle: string | null;
   priceCents: number;
-  /** Prices of every other ranked tag in the loaded window, any order. */
-  otherPricesCents: number[];
+  /** Prices of every other ranked tag in the loaded window, any order. Null when the ranking could not be read. */
+  otherPricesCents: number[] | null;
   /** True when the window hit its limit, so lower ranks are not known exactly. */
   windowFull: boolean;
 };
-
-// Accept what people naturally type: "$5", "4,322.80", " 10 ".
-export function parseAmountCents(input: string): number | null {
-  const value = input.trim().replace(/^\$\s*/, "").replace(/,/g, "");
-  if (!/^\d+(?:\.\d{0,2})?$/.test(value)) return null;
-  const [whole, fraction = ""] = value.split(".");
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
-}
-
-/**
- * Rank an offer would reach. Equal prices rank by the tag's first claim, and
- * the tags already on the board were claimed earlier, so they keep their place
- * above an equal offer. For a takeover of an older tag this is conservative:
- * the real place can be one or more higher, never lower.
- */
-export function rankForOffer(offerCents: number, otherPricesCents: number[], windowFull: boolean): string {
-  const above = otherPricesCents.filter((p) => p >= offerCents).length;
-  if (windowFull && above >= otherPricesCents.length) return `outside the top ${otherPricesCents.length}`;
-  return windowFull ? `#${above + 1}` : `#${above + 1} of ${otherPricesCents.length + 1}`;
-}
 
 function nextAfter(cents: number): number {
   return quoteFor({ domain: "", holder: "next", priceCents: cents, version: 0, history: [] }).nextPriceCents;
@@ -49,9 +28,10 @@ const CHIPS: { label: string; addCents: number }[] = [
   { label: "+$25", addCents: 2_500 },
   { label: "+$100", addCents: 10_000 },
 ];
+const DASH = "—";
 
 export function OfferBox(props: Props) {
-  const { domain, kind, minimumCents, expectedVersion } = props;
+  const { domain, kind, minimumCents } = props;
   const router = useRouter();
   const [state, setState] = useState<"idle" | "quoting" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +43,19 @@ export function OfferBox(props: Props) {
 
   const parsed = parseAmountCents(amount);
   const valid = parsed != null && parsed >= minimumCents;
-  const shownCents = valid ? parsed : minimumCents;
+  // Live feedback while typing; the submit handler still re-checks everything.
+  const liveProblem = amount.trim() === ""
+    ? null
+    : parsed == null
+      ? "Enter an amount like 12 or 12.50."
+      : parsed < minimumCents
+        ? `That's below the minimum of ${money(minimumCents)}.`
+        : null;
+  // An invalid amount shows no price at all, so the button and the preview
+  // never claim an amount the input does not hold.
+  const shownCents = valid ? parsed : null;
   const verb = kind === "claim" ? "Claim" : "Take";
+  const rankLabel = shownCents != null && props.otherPricesCents ? rankForOffer(shownCents, props.otherPricesCents, props.windowFull) : null;
 
   function setOffer(next: string) {
     setAmount(next);
@@ -135,7 +126,9 @@ export function OfferBox(props: Props) {
       ? "Preparing your offer…"
       : confirmedCents != null && confirmedCents === parsed
         ? `Yes, offer ${money(confirmedCents)}`
-        : `${verb} it for ${money(shownCents)}`;
+        : shownCents != null
+          ? `${verb} it for ${money(shownCents)}`
+          : `${verb} it`;
 
   return (
     <div className="stack">
@@ -147,13 +140,16 @@ export function OfferBox(props: Props) {
           minimumClaimCents={minimumCents}
         />
         <span className="arrow" aria-hidden="true">→</span>
-        <div className="na-tile after" aria-live="polite">
+        <div className="na-tile after">
           <span className="lab">After you pay</span>
           <span className="holder">You</span>
           <span className="holds">hold {domain}</span>
-          <span className="price">{money(shownCents)}</span>
-          <span className="rank">{rankForOffer(shownCents, props.otherPricesCents, props.windowFull)}</span>
+          <span className="price">{shownCents != null ? money(shownCents) : DASH}</span>
+          {rankLabel ? <span className="rank">{rankLabel}</span> : null}
         </div>
+        <p className="sr-only" aria-live="polite">
+          {shownCents != null ? `Offer ${money(shownCents)}${rankLabel ? `, puts you at ${rankLabel}` : ""}.` : ""}
+        </p>
       </div>
 
       <form className="offer" onSubmit={submit} noValidate>
@@ -167,8 +163,8 @@ export function OfferBox(props: Props) {
             autoComplete="off"
             value={amount}
             onChange={(event) => setOffer(event.target.value)}
-            aria-invalid={(state === "error" && confirmedCents == null) || undefined}
-            aria-describedby={error ? errorId : `${inputId}-hint`}
+            aria-invalid={(state === "error" && confirmedCents == null) || liveProblem != null || undefined}
+            aria-describedby={error || liveProblem ? errorId : `${inputId}-hint`}
             aria-label={`Your offer for ${domain}`}
             placeholder={(minimumCents / 100).toFixed(2)}
             disabled={state === "quoting"}
@@ -180,6 +176,7 @@ export function OfferBox(props: Props) {
               key={chip.label}
               type="button"
               className="btn"
+              aria-label={`Set offer to ${money(minimumCents + chip.addCents)}`}
               onClick={() => setOffer(((minimumCents + chip.addCents) / 100).toFixed(2))}
               disabled={state === "quoting"}
             >
@@ -187,22 +184,22 @@ export function OfferBox(props: Props) {
             </button>
           ))}
         </div>
-        {error ? (
-          <p id={errorId} className="field-error" role="alert" style={{ margin: 0 }}>{error}</p>
+        {error || liveProblem ? (
+          <p id={errorId} className="field-error" role="alert" style={{ margin: 0 }}>{error ?? liveProblem}</p>
         ) : (
           <p id={`${inputId}-hint`} className="offer-hint">
             Minimum {money(minimumCents)}. Offer more to make the next takeover cost more.
           </p>
         )}
         <ul className="offer-out">
-          <li><span>Next person will need</span><b>{money(nextAfter(shownCents))}</b></li>
+          <li><span>Next person will need</span><b>{shownCents != null ? money(nextAfter(shownCents)) : DASH}</b></li>
         </ul>
-        <button className="btn btn-take btn-block" type="submit" disabled={state === "quoting"}>
+        <button className="btn btn-take btn-block" type="submit" disabled={state === "quoting" || shownCents == null}>
           {buttonLabel}
         </button>
         <p className="offer-note">
-          Next you confirm you are 18 or older and pay at checkout. Your price is held for 5 minutes.
-          {expectedVersion != null ? " If someone takes it before you pay, you are refunded automatically." : null}
+          Next you confirm you are 18 or older and pay at checkout. Your quote is valid for 5 minutes.
+          If someone else gets the tag before your payment completes, you are refunded automatically.
         </p>
       </form>
     </div>

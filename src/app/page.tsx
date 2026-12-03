@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDomain, listMarket, seedDemoMarket, type RepoDomain } from "@/lib/repo";
+import { getDomains, listMarket, listReservedDomains, seedDemoMarket, type RepoDomain } from "@/lib/repo";
 import { money, quoteFor } from "@/lib/game.ts";
 import { SearchBar } from "@/components/SearchBar";
 import { LiveRefresh } from "@/components/LiveRefresh";
@@ -34,7 +34,7 @@ function nextPriceCents(row: RepoDomain): number {
 function TopTile({ row, place }: { row: RepoDomain | undefined; place: 1 | 2 | 3 }) {
   if (!row) {
     return (
-      <div className={`p${place}`}>
+      <div className={`p${place}`} role="listitem">
         <div className="pt open">
           <div className="who">
             <div className="holder">Open</div>
@@ -45,9 +45,11 @@ function TopTile({ row, place }: { row: RepoDomain | undefined; place: 1 | 2 | 3
     );
   }
   return (
-    <div className={`p${place}`}>
+    <div className={`p${place}`} role="listitem">
       <div className="pt">
         <div className="who">
+          {/* The podium shows rank by size only; screen readers get it as text. */}
+          <span className="sr-only">Rank {place}: </span>
           <div className="holder cell-holder">@{row.holderHandle}</div>
           <div className="holds">holds <Link href={`/domain/${row.domain}`}>{row.domain}</Link></div>
         </div>
@@ -63,10 +65,18 @@ export default async function Home() {
   const [first, second, third] = rows;
   const rest = rows.slice(3);
   const ranked = new Set(rows.map((r) => r.domain));
-  const unclaimed = await unclaimedSuggestions(
-    FAMOUS_UNCLAIMED.filter((d) => evaluateDomain(d).eligible),
-    ranked,
-    async (d) => (await getDomain(d))?.holderUserId ?? null,
+  // One batch read for the suggestions, plus the cached reserved list.
+  const candidates = FAMOUS_UNCLAIMED.filter((d) => !ranked.has(d) && evaluateDomain(d).eligible);
+  const [known, reserved] = candidates.length
+    ? await Promise.all([getDomains(candidates).catch(() => null), listReservedDomains().catch(() => null)])
+    : [[], new Set<string>()];
+  const unclaimed = unclaimedSuggestions(
+    candidates,
+    {
+      ranked,
+      reserved: reserved ?? new Set<string>(),
+      holders: known && reserved ? new Map(known.map((row) => [row.domain, row.holderUserId])) : null,
+    },
     6,
   );
 
@@ -91,7 +101,7 @@ export default async function Home() {
       <section className="stack" aria-labelledby="top-three">
         <h2 id="top-three" className="display display-section">Top three</h2>
         {/* Rank shows through size and height only: #2 · #1 · #3 on one baseline. */}
-        <div className="podium">
+        <div className="podium" role="list" aria-label="Top three by price">
           <TopTile row={first} place={1} />
           <TopTile row={second} place={2} />
           <TopTile row={third} place={3} />
@@ -101,10 +111,11 @@ export default async function Home() {
       {rest.length > 0 ? (
         <section className="stack" aria-labelledby="everyone-else">
           <h2 id="everyone-else" className="display display-section">Everyone else</h2>
-          <ol className="ranks" start={4}>
+          {/* list-style: none drops list semantics in Safari, so the role is explicit. */}
+          <ol className="ranks" start={4} role="list">
             {rest.map((row, i) => (
               <li key={row.domain} className="rank-line">
-                <span className="num" aria-hidden="true">{i + 4}</span>
+                <span className="num"><span className="sr-only">Rank </span>{i + 4}</span>
                 <div>
                   <div className="holder cell-holder">@{row.holderHandle}</div>
                   <div className="holds">holds <Link href={`/domain/${row.domain}`}>{row.domain}</Link></div>

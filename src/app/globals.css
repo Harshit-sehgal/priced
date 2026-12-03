@@ -95,7 +95,6 @@ button, input, textarea { font-family: inherit; }
 .money-hero { font-size: clamp(40px, 7vw, 76px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
 .money-big { font-size: clamp(26px, 4vw, 40px); font-weight: 800; }
 .money-up { color: var(--accent); }
-.money-neg { color: var(--danger); }
 
 .muted { color: var(--ink-soft); }
 .small { font-size: 14px; }
@@ -147,6 +146,13 @@ button, input, textarea { font-family: inherit; }
 }
 .site-nav { display: flex; align-items: center; gap: var(--space-4); }
 .site-nav a:not(.btn) { color: var(--ink-soft); font-size: 15px; }
+.site-nav a, .site-nav .btn, .wordmark { white-space: nowrap; }
+@media (max-width: 380px) {
+  .site-nav { gap: var(--space-3); }
+  .site-nav a:not(.btn) { font-size: 14px; }
+  .wordmark { font-size: 17px; gap: 8px; }
+  .wordmark .mark { width: 30px; height: 30px; border-radius: 10px; }
+}
 
 .site-footer {
   margin-top: var(--space-8);
@@ -226,7 +232,6 @@ button, input, textarea { font-family: inherit; }
 
 /* ---------- holder chip ---------- */
 .holder-chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-.holder-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
 
 /* ---------- forms ---------- */
 .searchbar { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -316,7 +321,6 @@ button, input, textarea { font-family: inherit; }
 }
 .calc-grid > :nth-child(2n + 1) { padding-right: var(--space-4); }
 .calc-grid > :nth-child(2n) { padding-left: var(--space-4); text-align: right; font-variant-numeric: tabular-nums; }
-.calc-total { margin-bottom: 0; align-self: stretch; border-bottom: 0; }
 .calc-total { border-top: 1px solid var(--shade); margin-top: var(--space-2); padding-top: var(--space-2); font-weight: 700; }
 
 .receipt {
@@ -342,13 +346,6 @@ button, input, textarea { font-family: inherit; }
   to { transform: scale(1); opacity: 1; }
 }
 .receipt .receipt-domain { margin: 0; font-size: clamp(32px, 7vw, 60px); }
-
-/* ---------- live change flash ---------- */
-@keyframes flash-money {
-  0% { background: rgba(61, 79, 214, 0.18); }
-  100% { background: transparent; }
-}
-.flash { animation: flash-money 900ms ease-out; }
 
 /* ---------- notice / disclaimer ---------- */
 .notice {
@@ -377,7 +374,7 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
 .section-rule { padding-top: var(--space-2); }
 
 /* ============ homepage: the ranking ============ */
-.hero { display: grid; gap: var(--space-4); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .hero-sub { margin: 0; font-size: 18px; line-height: 1.5; color: var(--ink-soft); max-width: 52ch; }
 .hero-sub b { color: var(--ink); }
 
@@ -534,6 +531,32 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
   .offer { padding: 18px; gap: 12px; }
   .offer-input input { font-size: 26px; padding: 12px 6px; }
 }
+@media (max-width: 380px) {
+  /* Too narrow for two tiles side by side without breaking names. */
+  .now-after { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============ price rule: why the minimum is what it is ============ */
+.rule-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.rule-side { border-radius: 20px; padding: 16px; display: grid; gap: 4px; text-align: center; box-shadow: var(--press-sm); color: var(--ink-soft); }
+.rule-side.applies { box-shadow: var(--raise); color: var(--ink); }
+.rule-side.applies .rule-tag { color: var(--accent); }
+.rule-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.rule-v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rule-note { font-size: 13px; }
+.rule-vs { font-weight: 800; color: var(--ink-soft); }
+.rule-sum { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; }
+.rule-chip { display: grid; justify-items: center; gap: 6px; }
+.rule-chip b { font-size: clamp(20px, 3vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; padding: 10px 14px; border-radius: 14px; box-shadow: var(--raise-sm); }
+.rule-chip.result b { box-shadow: var(--press); color: var(--accent); }
+.rule-chip small { font-size: 12px; color: var(--ink-soft); }
+.rule-op { font-size: 24px; font-weight: 800; color: var(--ink-soft); padding-top: 10px; }
+.rule-res { display: flex; align-items: flex-start; gap: 12px; }
+@media (max-width: 560px) {
+  .rule-duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rule-vs { display: none; }
+  .rule-v { font-size: 24px; }
+}
 
 /* ============ explainer: how it works ============ */
 .toc a { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; box-shadow: var(--raise-sm); color: var(--accent); }
@@ -581,6 +604,23 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
 .myths > div { border-radius: 18px; box-shadow: var(--press-sm); padding: 14px 18px; display: grid; gap: 4px; }
 .myths dt { font-weight: 800; }
 .myths dd { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+
+/* Single-column grids size their column to the screen, never to their widest
+   child, so a long domain, handle or price cannot push the page sideways. */
+.ranks, .howto:not(.row), .offer, .you-hold, .myths, .myths > div, .pt, .na-tile, .rule-side, .card.stack { grid-template-columns: minmax(0, 1fr); }
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* ============ age dialog ============ */
 .age-dialog {

@@ -44,6 +44,10 @@ const MISCONCEPTIONS: { myth: string; truth: React.ReactNode }[] = [
     truth: <>No. There is no protection period. Anyone can take the tag the moment it is yours by paying the new minimum.</>,
   },
   {
+    myth: "“My quote reserves the tag for 5 minutes.”",
+    truth: <>No. A quote fixes your price for 5 minutes, but anyone can still take the tag in that time. If they do, your payment is refunded automatically.</>,
+  },
+  {
     myth: "“If someone beats me to it while I pay, I lose my money.”",
     truth: <>No. If the tag changes hands before your payment completes, your payment is refunded automatically.</>,
   },
@@ -91,7 +95,7 @@ export default function AboutPage() {
           </li>
           <li>
             <strong>Confirm and pay.</strong>
-            <span>Confirm you are 18 or older and pay at checkout. Your price is held for 5 minutes.</span>
+            <span>Confirm you are 18 or older and pay at checkout. Your quote is valid for 5 minutes.</span>
           </li>
           <li>
             <strong>Your name goes on the tag.</strong>
@@ -178,7 +182,7 @@ export default function AboutPage() {
         <h2 id="h-refunds" className="display display-section">When you get your money back</h2>
         <p style={{ margin: 0 }}>
           Automatically, when the takeover did not happen. For example: somebody took the tag while
-          your payment was going through, your 5-minute price expired before you paid, or the amount
+          your payment was going through, your 5-minute quote expired before you paid, or the amount
           did not match your offer. You do not have to ask.
         </p>
         <p className="small muted" style={{ margin: 0 }}>

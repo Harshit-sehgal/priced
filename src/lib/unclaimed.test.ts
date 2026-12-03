@@ -2,24 +2,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unclaimedSuggestions } from "./unclaimed.ts";
 
-const famous = ["google.com", "openai.com", "github.com", "netflix.com"];
+const famous = ["google.com", "openai.com", "github.com", "netflix.com", "x.com"];
+const none = new Set<string>();
 
-test("a held domain outside the loaded ranking is not offered as unclaimed", async () => {
+test("a held domain outside the loaded ranking is not offered as unclaimed", () => {
   // google.com is held but ranks below the truncated top N, so it is not in `ranked`.
-  const holders: Record<string, string | null> = { "google.com": "user-1", "openai.com": null, "github.com": null, "netflix.com": null };
-  const out = await unclaimedSuggestions(famous, new Set(["openai.com"]), async (d) => holders[d] ?? null, 6);
-  assert.deepEqual(out, ["github.com", "netflix.com"]);
+  const holders = new Map([["google.com", "user-1"], ["github.com", null]]);
+  const out = unclaimedSuggestions(famous, { ranked: new Set(["openai.com"]), reserved: none, holders }, 6);
+  assert.deepEqual(out, ["github.com", "netflix.com", "x.com"]);
 });
 
-test("a failed lookup drops the candidate instead of advertising it", async () => {
-  const out = await unclaimedSuggestions(famous, new Set(), async (d) => {
-    if (d === "github.com") throw new Error("datastore down");
-    return null;
-  }, 6);
-  assert.deepEqual(out, ["google.com", "openai.com", "netflix.com"]);
+test("an operator-reserved domain is never offered", () => {
+  const out = unclaimedSuggestions(famous, { ranked: none, reserved: new Set(["x.com", "openai.com"]), holders: new Map() }, 6);
+  assert.deepEqual(out, ["google.com", "github.com", "netflix.com"]);
 });
 
-test("the limit applies after the ownership check", async () => {
-  const out = await unclaimedSuggestions(famous, new Set(), async (d) => (d === "google.com" ? "user-1" : null), 2);
-  assert.deepEqual(out, ["openai.com", "github.com"]);
+test("a failed ownership read offers nothing instead of guessing", () => {
+  assert.deepEqual(unclaimedSuggestions(famous, { ranked: none, reserved: none, holders: null }, 6), []);
+});
+
+test("the limit applies after every check", () => {
+  const holders = new Map([["google.com", "user-1"]]);
+  assert.deepEqual(unclaimedSuggestions(famous, { ranked: none, reserved: none, holders }, 2), ["openai.com", "github.com"]);
 });
