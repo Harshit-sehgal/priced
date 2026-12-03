@@ -3,8 +3,10 @@ import { money } from "@/lib/game.ts";
 import { evaluateDomain } from "@/lib/domains.ts";
 import { getDomain, isDomainReserved } from "@/lib/repo";
 import { safeDecodeURIComponent } from "@/lib/navigation";
+import { quoteFor } from "@/lib/game.ts";
+import { OG, OG_SIZE, OgFrame, OgLabel } from "@/lib/og-card";
 
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = "Priced";
 
@@ -21,10 +23,6 @@ export const revalidate = 3600;
 
 const CACHE_CONTROL = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
 
-const appHost = process.env.NEXT_PUBLIC_APP_URL
-  ? new URL(process.env.NEXT_PUBLIC_APP_URL).host
-  : "priced.game";
-
 export default async function OgImage({ params }: { params: Promise<{ domain: string }> }) {
   const { domain } = await params;
   const evalResult = evaluateDomain(safeDecodeURIComponent(domain));
@@ -38,52 +36,34 @@ export default async function OgImage({ params }: { params: Promise<{ domain: st
   const unclaimed = !row || !row.holderUserId;
   // Nothing ineligible may advertise a $5 first claim: reserved tags say so,
   // and malformed/unsupported ones render as unknown rather than purchasable.
-  const priceText = reserved ? "RESERVED" : !evalResult.eligible ? "—" : unclaimed ? "$5" : money(row.priceCents);
   const holderText = reserved
-    ? "operator-reserved · not claimable"
+    ? "Reserved"
     : !evalResult.eligible
-      ? "not a priced tag"
+      ? "Not a priced tag"
       : unclaimed
-        ? "unclaimed · first claim costs $5"
-        : `held by @${row.holderHandle}`;
+        ? "Nobody yet"
+        : `@${row.holderHandle}`;
+  const priceText = reserved || !evalResult.eligible ? "—" : unclaimed ? "$5" : money(row.priceCents);
+  const priceLabel = reserved ? "not claimable" : !evalResult.eligible ? "" : unclaimed ? "first claim" : "current price";
+  const action = reserved || !evalResult.eligible
+    ? "Search any domain on Priced"
+    : unclaimed
+      ? "Claim it for $5"
+      : `Take it for ${money(quoteFor({ domain: canonical!, holder: row.holderHandle, priceCents: row.priceCents, version: row.version, history: [] }).nextPriceCents)}`;
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#f4f1ea",
-          color: "#16150f",
-          padding: 64,
-          fontFamily: "monospace",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, letterSpacing: 4, color: "#615d4e" }}>
-          <span style={{ color: "#16150f", fontWeight: 700 }}>PRICED</span>
-          <span>NOT THE ACTUAL DOMAIN</span>
+      <OgFrame action={action}>
+        <OgLabel>NOW</OgLabel>
+        <div style={{ display: "flex", fontSize: 76, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05, color: unclaimed || reserved ? OG.soft : OG.ink }}>
+          {holderText}
         </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ fontSize: 92, fontWeight: 700 }}>{canonical ?? "unknown"}</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-            <span style={{ fontSize: 120, fontWeight: 700, color: "#0a5c3d" }}>
-              {priceText}
-            </span>
-            <span style={{ fontSize: 30, color: "#615d4e" }}>
-              {holderText}
-            </span>
-          </div>
+        <div style={{ display: "flex", fontSize: 32, color: OG.soft }}>holds {canonical ?? "an unknown tag"}</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 6 }}>
+          <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>{priceText}</span>
+          <span style={{ fontSize: 28, color: OG.soft }}>{priceLabel}</span>
         </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, borderTop: "4px solid #16150f", paddingTop: 20 }}>
-          <span>TAKE IT BEFORE SOMEONE ELSE DOES</span>
-          <span>{appHost}</span>
-        </div>
-      </div>
+      </OgFrame>
     ),
     { ...size, headers: { "cache-control": CACHE_CONTROL } },
   );

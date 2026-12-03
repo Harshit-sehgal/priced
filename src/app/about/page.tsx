@@ -14,7 +14,6 @@ export default function AboutPage() {
   return (
     <article className="stack-lg" style={{ maxWidth: 760 }}>
       <section className="stack">
-        <p className="eyebrow">What this is</p>
         <h1 className="display display-hero">It&apos;s a price tag. That&apos;s the whole thing.</h1>
         <p className="muted" style={{ maxWidth: 640, margin: 0 }}>
           Priced puts a price on familiar internet domains. You choose an offer at or above the

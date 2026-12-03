@@ -42,23 +42,24 @@ function LoginInner() {
 
   return (
     <div className="stack" style={{ maxWidth: 480 }}>
-      <p className="eyebrow">Authentication</p>
       <h1 className="display display-section">Hold on. Prices move fast.</h1>
-      <p className="muted">
+      <p className="muted" style={{ margin: 0 }}>
         Log in to take tags. Browsing stays free and anonymous.
       </p>
 
-      {demoMode ? (
-        <div className="notice">
-          <strong>Demo mode:</strong> auth isn&apos;t configured here. You&apos;ll browse as the
-          demo buyer and checkout is simulated. Configure Supabase Auth for real logins.
-        </div>
-      ) : null}
+      <div className="card stack">
+        {demoMode ? (
+          <div className="notice">
+            <strong>Demo mode:</strong> auth isn&apos;t configured here. You&apos;ll browse as the
+            demo buyer and checkout is simulated. Configure Supabase Auth for real logins.
+          </div>
+        ) : null}
 
-      <button className="btn btn-primary btn-block" disabled={busy} onClick={() => loginWithProvider("google")}>
-        Continue with Google
-      </button>
-      {error ? <p className="field-error">{error}</p> : null}
+        <button className="btn btn-primary btn-block" disabled={busy} onClick={() => loginWithProvider("google")}>
+          Continue with Google
+        </button>
+        {error ? <p className="field-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
+      </div>
     </div>
   );
 }

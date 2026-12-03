@@ -75,8 +75,8 @@ export default async function TakeoverPage({ params }: Params) {
     <div className="stack-lg" style={{ maxWidth: 640 }}>
       <LiveRefresh />
       <section className="stack">
-        <p className="eyebrow">Confirm your takeover</p>
         <h1 className="display display-section">{quote.domain}</h1>
+        <div className="tag-meta"><span className="key">Confirm your takeover</span></div>
         {quote.currentPriceCents > 0 ? (
           <p className="muted" style={{ margin: 0 }}>
             You choose the offer. The current holder receives nothing.
@@ -111,7 +111,7 @@ export default async function TakeoverPage({ params }: Params) {
       </section>
 
       <CheckoutButton quoteId={quote.id} domain={quote.domain} />
-      <Link href={`/domain/${quote.domain}`} className="small" style={{ alignSelf: "flex-start" }}>
+      <Link href={`/domain/${quote.domain}`} className="btn btn-sm" style={{ alignSelf: "flex-start" }}>
         Change offer
       </Link>
 

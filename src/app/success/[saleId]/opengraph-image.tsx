@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 import { money, quoteFor } from "@/lib/game.ts";
 import { getSale, getDomainForDisplay, isDomainReserved } from "@/lib/repo";
+import { OG, OG_SIZE, OgFrame, OgLabel } from "@/lib/og-card";
 
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = "Priced receipt";
 
@@ -15,10 +16,6 @@ export const alt = "Priced receipt";
 export const revalidate = 3600;
 
 const CACHE_CONTROL = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
-
-const appHost = process.env.NEXT_PUBLIC_APP_URL
-  ? new URL(process.env.NEXT_PUBLIC_APP_URL).host
-  : "priced.game";
 
 export default async function SaleOgImage({ params }: { params: Promise<{ saleId: string }> }) {
   const { saleId } = await params;
@@ -39,52 +36,29 @@ export default async function SaleOgImage({ params }: { params: Promise<{ saleId
     history: [],
   }) : null;
 
+  const status = sale
+    ? !available
+      ? "Operator-reserved. The receipt stays in the ledger."
+      : stillHolds
+        ? `Next person needs ${money(next!.nextPriceCents)} to take it.`
+        : `Since taken by @${current?.holderHandle ?? "nobody"}.`
+    : "";
+
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#16150f",
-          color: "#f4f1ea",
-          padding: 64,
-          fontFamily: "monospace",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, letterSpacing: 4, color: "#cdc8ba" }}>
-          <span style={{ color: "#7ee2b1", fontWeight: 700 }}>PRICED</span>
-          <span>NOT THE ACTUAL DOMAIN</span>
+      <OgFrame action={stillHolds ? `Take it for ${money(next!.nextPriceCents)}` : "Search any domain on Priced"}>
+        <OgLabel>TAG TAKEN</OgLabel>
+        <div style={{ display: "flex", fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05 }}>
+          {sale ? `@${sale.buyerHandle}` : "Receipt not found"}
         </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 84, fontWeight: 700 }}>{sale?.domain ?? "unknown"}</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-            <span style={{ fontSize: 120, fontWeight: 700, color: "#7ee2b1" }}>
-              {sale ? money(sale.priceCents) : "—"}
-            </span>
-            <span style={{ fontSize: 38 }}>
-              {sale ? `taken by @${sale.buyerHandle}` : "receipt not found"}
-            </span>
-          </div>
-          <div style={{ fontSize: 30, color: "#cdc8ba" }}>
-            {sale
-              ? !available
-                ? "operator-reserved · receipt remains in the ledger"
-                : stillHolds
-                  ? `next challenge: ${money(next!.nextPriceCents)} · anyone can take it`
-                  : `taken from @${sale.previousHolderHandle ?? "nobody"} · now held by @${current?.holderHandle ?? "nobody"}`
-              : ""}
-          </div>
+        <div style={{ display: "flex", fontSize: 32, color: OG.soft }}>
+          {sale ? `took ${sale.domain}${sale.previousHolderHandle ? ` from @${sale.previousHolderHandle}` : ""}` : ""}
         </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, borderTop: "4px solid #f4f1ea", paddingTop: 20 }}>
-          <span>THINK YOU CAN TAKE IT?</span>
-          <span>{appHost}</span>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 6 }}>
+          <span style={{ fontSize: 104, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>{sale ? money(sale.priceCents) : "—"}</span>
+          <span style={{ fontSize: 28, color: OG.soft }}>{status}</span>
         </div>
-      </div>
+      </OgFrame>
     ),
     { ...size, headers: { "cache-control": CACHE_CONTROL } },
   );

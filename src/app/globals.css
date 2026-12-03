@@ -368,6 +368,13 @@ button, input, textarea { font-family: inherit; }
 .row-split > * { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
 .stack-lg { display: flex; flex-direction: column; gap: var(--space-7); }
+/* A lone action button sits at its own width; only .btn-block fills a column. */
+.stack > .btn:not(.btn-block),
+.stack-lg > .btn:not(.btn-block) { align-self: flex-start; }
+/* A raised card for forms and small groups of controls. */
+.card { border-radius: 26px; background: var(--surf); box-shadow: var(--raise); padding: clamp(20px, 3vw, 28px); }
+/* Page titles: one size for every utility page (h2 section titles stay smaller). */
+h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; }
 .section-rule { padding-top: var(--space-2); }
 
 /* ============ homepage: the ranking ============ */

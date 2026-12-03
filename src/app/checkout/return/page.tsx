@@ -22,7 +22,6 @@ export default async function CheckoutReturnPage({ searchParams }: Params) {
 
   return (
     <div className="stack" style={{ maxWidth: 640 }}>
-      <p className="eyebrow">Payment return</p>
       <h1 className="display display-section">{heading}</h1>
       <p className="muted">{copy}</p>
       {quote ? (

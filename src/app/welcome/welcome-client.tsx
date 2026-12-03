@@ -48,13 +48,12 @@ function WelcomeInner() {
 
   return (
     <div className="stack" style={{ maxWidth: 520 }}>
-      <p className="eyebrow">One-time setup</p>
       <h1 className="display display-section">Pick your public handle.</h1>
-      <p className="muted">
+      <p className="muted" style={{ margin: 0 }}>
         This is the name shown on every tag you hold. It cannot be changed later, because the
         ledger is permanent.
       </p>
-      <form className="field" onSubmit={submit}>
+      <form className="field card" onSubmit={submit}>
         <label htmlFor="handle">Public handle</label>
         <input
           id="handle"
@@ -69,7 +68,7 @@ function WelcomeInner() {
         <button className="btn btn-primary" type="submit" disabled={busy}>
           {busy ? "Saving…" : "Continue"}
         </button>
-        {error ? <p className="field-error">{error}</p> : null}
+        {error ? <p className="field-error" role="alert" style={{ margin: 0 }}>{error}</p> : null}
       </form>
     </div>
   );
