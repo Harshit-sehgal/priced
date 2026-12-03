@@ -6,11 +6,22 @@
 // Failure policy is fail-CLOSED: if Redis is configured but unreachable, we
 // reject the request (429) rather than let abuse through during an outage.
 // Money-adjacent endpoints (quotes, checkout, handles) must not go unlimited.
+//
+// Production datastore WITHOUT Redis (missing Upstash env) is a
+// misconfiguration: `rateLimitAll`, the money-path API (quotes, checkout,
+// age-confirm, handle), fails CLOSED and logs one error per isolate.
+// Telemetry callers of `rateLimit` keep the memory fallback.
 import "server-only";
+import { logEvent } from "./logger.ts";
 
 type Bucket = { count: number; resetAt: number };
 
-const g = globalThis as unknown as { __iptBuckets?: Map<string, Bucket> };
+const g = globalThis as unknown as { __iptBuckets?: Map<string, Bucket>; __iptNoSharedLimiterLogged?: boolean };
+
+// Mirrors repo.isProdDatastore, read lazily so the check follows the env.
+function datastoreConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
 function buckets(): Map<string, Bucket> {
   if (!g.__iptBuckets) g.__iptBuckets = new Map();
   return g.__iptBuckets;
@@ -98,6 +109,15 @@ export type RateLimitDimension = { key: string; limit: number; windowMs: number 
 export async function rateLimitAll(dimensions: RateLimitDimension[]): Promise<boolean> {
   if (dimensions.length === 0) return true;
   const cfg = redisConfig();
+  if (!cfg && datastoreConfigured()) {
+    // Real datastore but no shared limiter: per-isolate memory would multiply
+    // every money-path limit by the isolate count, silently. Deny instead.
+    if (!g.__iptNoSharedLimiterLogged) {
+      g.__iptNoSharedLimiterLogged = true;
+      logEvent("ratelimit_shared_store_missing", "error", { failClosed: true });
+    }
+    return false;
+  }
   if (!cfg) {
     // Evaluate every dimension, then combine — see the note above.
     const results = dimensions.map((d) => memoryCheck(d.key, d.limit, d.windowMs));
