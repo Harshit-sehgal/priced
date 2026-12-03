@@ -252,3 +252,15 @@ test("webhook: a bare probe with a bad signature stays a warning", async () => {
   assert.equal(r.status, 400);
   assert.equal(r.level, "warn");
 });
+
+test("webhook: forged provider-shaped deliveries cannot flood the alert channel", async () => {
+  const headers = () => ({
+    "x-demo-signature": "deadbeef",
+    "webhook-id": `msg_flood_${Math.random()}`,
+    "webhook-timestamp": String(Math.floor(Date.now() / 1000)),
+  });
+  const levels: Array<string | null> = [];
+  for (let i = 0; i < 5; i++) levels.push((await signatureLogLevel(headers())).level);
+  assert.ok(levels.filter((l) => l === "error").length <= 1, `at most one error-level alert per window, got ${levels}`);
+  assert.ok(levels.every((l) => l === "error" || l === "warn"));
+});

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { getPaymentEvent, recordPaymentEvent, markPaymentEventStatus, reconcileRefundProviderEvent } from "@/lib/repo";
-import { expectedSettlementCurrency, getPaymentProvider, isPaymentConfigConsistent, parseStaleWebhookEvent, recordPaymentDispute } from "@/lib/payments";
+import { expectedSettlementCurrency, getPaymentProvider, isPaymentConfigConsistent, parseStaleWebhookEvent, recordPaymentDispute, getConfiguredProviderName } from "@/lib/payments";
 import { processSucceededPayment } from "@/lib/takeover";
 import { isStaleInProgress } from "@/lib/webhook-retry";
 import { logEvent } from "@/lib/logger";
@@ -27,12 +27,29 @@ export const dynamic = "force-dynamic";
  * ledger; without the dispute filter, chargebacks never reach this handler.
  * The Stripe adapter needs `charge.dispute.*` for the same reason.
  */
+const ALERT_LATCH_MS = 10 * 60_000;
+const latch = globalThis as unknown as { __pricedSigAlertAt?: number; __pricedCfgAlertAt?: number };
+function claimSignatureAlert(now: number): boolean {
+  if (latch.__pricedSigAlertAt !== undefined && now - latch.__pricedSigAlertAt < ALERT_LATCH_MS) return false;
+  latch.__pricedSigAlertAt = now;
+  return true;
+}
+function claimConfigAlert(now: number): boolean {
+  if (latch.__pricedCfgAlertAt !== undefined && now - latch.__pricedCfgAlertAt < ALERT_LATCH_MS) return false;
+  latch.__pricedCfgAlertAt = now;
+  return true;
+}
+
 export async function POST(req: Request) {
   // A real provider must never be allowed to finalize against the in-memory
   // adapter, and the demo provider must never run against the production
   // datastore (getPaymentProvider() throws for that combination, turning every
   // delivery into a 500). A mismatch is a deployment error: clean 503.
   if (!isPaymentConfigConsistent()) {
+    // Paid deliveries are being refused: say so loudly (latched like above).
+    if (claimConfigAlert(Date.now())) {
+      logEvent("webhook_payment_config_inconsistent", "error", { provider: getConfiguredProviderName() });
+    }
     return Response.json({ error: "payment_datastore_not_configured", retryable: false }, { status: 503 });
   }
 
@@ -58,8 +75,11 @@ export async function POST(req: Request) {
   // shaped like the real provider: after a Live cutover with the wrong signing
   // key, every genuine payment lands here with no ledger row, so it must alert
   // (error level is forwarded to ALERT_WEBHOOK_URL). Bare probes stay warnings.
-  const invalidSignatureLevel =
-    signature && req.headers.get("webhook-id") && req.headers.get("webhook-timestamp") ? "error" : "warn";
+  // The route is public, so the error level is latched to once per isolate
+  // per window: forged requests cannot flood the alert channel and bury real
+  // refund alerts, while a genuine key mismatch still alerts within minutes.
+  const providerShaped = Boolean(signature && req.headers.get("webhook-id") && req.headers.get("webhook-timestamp"));
+  const invalidSignatureLevel = providerShaped && claimSignatureAlert(Date.now()) ? "error" : "warn";
   // A stale-but-signed delivery carries a cryptographically valid event older
   // than the freshness window. Verification reports it as a failure, but the
   // event inside is still parseable and must flow through the money pipeline

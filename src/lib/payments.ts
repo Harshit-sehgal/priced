@@ -1010,7 +1010,7 @@ export function paymentConfigSummary(): { provider: "dodo" | "stripe" | "demo"; 
   const provider = getConfiguredProviderName();
   if (provider === "dodo") return { provider, mode: dodoPaymentMode() };
   if (provider === "stripe") {
-    return { provider, mode: process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ? "live" : "test" };
+    return { provider, mode: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "") ? "live" : "test" };
   }
   return { provider, mode: "demo" };
 }

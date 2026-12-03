@@ -162,3 +162,21 @@ test("end to end: a refund that gets a 5xx is parked for manual review, not retr
     );
   });
 });
+
+test("/api/health fails when the payment mode is invalid, so the uptime probe alerts", async () => {
+  await withEnv({ ...dodo, DODO_PAYMENTS_MODE: "production" }, async () => {
+    const { GET } = await import("../../src/app/api/health/route.ts");
+    const res = await GET(new Request("http://localhost/api/health"));
+    assert.equal(res.status, 503);
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.equal(body.ok, false);
+    assert.deepEqual(body.payments, { provider: "dodo", mode: "invalid" });
+  });
+});
+
+test("a Stripe restricted live key reports live mode", async () => {
+  const { paymentConfigSummary } = await import("../../src/lib/payments.ts");
+  await withEnv({ STRIPE_SECRET_KEY: "rk_live_abc" }, () => {
+    assert.deepEqual(paymentConfigSummary(), { provider: "stripe", mode: "live" });
+  });
+});

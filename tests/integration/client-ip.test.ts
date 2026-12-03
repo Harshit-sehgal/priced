@@ -134,3 +134,17 @@ test("colon-garbage is rejected, real IPv6 forms are accepted", () => {
     assert.notEqual(clientIp(h({ "cf-connecting-ip": good })), "unknown", `${good} gets a real bucket`);
   }
 });
+
+// Review follow-up: every spelling of an IPv4-embedded address keys on the
+// IPv4, and NAT64 clients (64:ff9b::/96) are not merged into one /64 bucket.
+test("IPv4-embedded IPv6 in every spelling is accepted and keyed by the IPv4", () => {
+  const key = (ip: string) => clientIp(h({ "cf-connecting-ip": ip }));
+  for (const ip of ["::ffff:1.2.3.4", "::ffff:102:304", "0:0:0:0:0:ffff:1.2.3.4", "0:0:0:0:0:FFFF:0102:0304", "64:ff9b::1.2.3.4", "64:ff9b::102:304"]) {
+    assert.equal(key(ip), "1.2.3.4", ip);
+  }
+  assert.notEqual(key("::ffff:102:304"), key("::1"));
+  assert.notEqual(key("64:ff9b::1.2.3.4"), key("64:ff9b::1.2.3.5"));
+  // A dotted tail on an otherwise invalid address is still rejected.
+  assert.equal(key("zz::1.2.3.4"), "unknown");
+  assert.equal(key("1:2:3:4:5:6:7:1.2.3.4"), "unknown");
+});

@@ -24,10 +24,11 @@ The one Supabase project holds Test-money takeovers that a Live buyer would have
 with real money: `pricedtrial-one.com` … `pricedtrial-five.com` (`pricedtrial-four.com`
 at $200), `claude.dev` ($15) and `claude.com` ($5), all held by `@harshit`.
 
-- Recommended: purge `domains`, `sales`, `quotes`, `payment_events`, `refunds`,
-  `payment_disputes` and `analytics_events` market rows **before** switching to Live, as on
-  2026-10-08. Keep `auth.users` and `profiles`. There is no backup on the Free plan, so
-  this cannot be undone.
+- **Owner decision (2026-12-04): purge right before the Live switch.** Delete the rows of
+  `domains`, `sales`, `quotes`, `payment_events`, `refunds`, `payment_disputes` and
+  `analytics_events`, as on 2026-10-08. Keep `auth.users` and `profiles`. There is no backup
+  on the Free plan, so this cannot be undone. Run it in the same sitting as step 3, after
+  the Test webhook is disabled, so no Test payment lands in between.
 - At minimum, no `refunds` row may stay in `failed` or `manual_review` with a Test payment
   id. After the switch it would be retried against the Live API and fail.
 - Optional, before the purge: re-run the hosted RPC harness against the current schema
@@ -38,24 +39,20 @@ at $200), `claude.dev` ($15) and `claude.com` ($5), all held by `@harshit`.
 
 ## 2. Legal pages and business identity
 
-The site currently says it is a beta on test payments. These statements become false at
-Live:
+**Owner decision (2026-12-04): remove the promise.** Done in code:
 
-- `src/app/terms/page.tsx` intro: the terms "get replaced by professionally reviewed
-  documents before real money is accepted". §11 promises the operating entity and address,
-  a grievance contact, governing law and dispute resolution before Live.
-- `src/app/about/page.tsx` (~line 217): "runs on free infrastructure with test payments".
-- `src/app/privacy/page.tsx` and `src/app/refunds/page.tsx`: "Plain-language beta policy,
-  not a lawyer-reviewed document".
-- Privacy does not name processors (Dodo Payments, Supabase, Cloudflare, Upstash, and
-  Cloudflare Turnstile if enabled). Supabase Auth keeps session metadata that can include
-  IP addresses.
-- The only contact is a personal Gmail address. Payment providers usually expect a
-  business name and a support address on every page (the footer now has a Contact link).
+- Terms no longer promise lawyer-reviewed documents, an entity, an address or governing law
+  before real money. They say they are plain-language and not lawyer-reviewed, and name the
+  contact for questions, complaints and grievances.
+- "Test mode, no real money" appears on Terms and About **only while** `/api/health` reports
+  a mode other than `live`. It disappears automatically at the switch.
+- Privacy names the processors (Cloudflare, Supabase, Upstash, Dodo Payments, Google) and
+  says the sign-in provider may record IP with the session.
 
-Owner action: supply the entity name, address, governing law, grievance contact and support
-email, and decide on legal review (`LEGAL_REVIEW_BRIEF.md`). An agent can then update the
-pages. Do not invent these details.
+Remaining risk, accepted by the owner: no business name, address or governing law appears
+on the site, and the contact is a personal Gmail address. Dodo or a card network may ask
+for these. If they do, add them to Terms, Privacy, Refunds and the footer; do not invent
+them.
 
 ## 3. Dodo Live credentials (Worker secrets, owner only)
 
@@ -112,9 +109,15 @@ pages. Do not invent these details.
 
 ## 7. Alerts and monitoring
 
-- Set the Worker secret `ALERT_WEBHOOK_URL` (a Slack or Discord incoming webhook, or
-  similar). Without it, error-level events (refund failures, invalid Live signatures,
-  disputes, refund-after-sale) only reach `wrangler tail`.
+- **Recommended: a Discord incoming webhook** in a private server or channel only you can
+  see (Server Settings → Integrations → Webhooks → New Webhook → Copy URL). It is free,
+  pushes to your phone, and accepts a plain JSON POST. Put the URL in the Worker secret
+  `ALERT_WEBHOOK_URL` yourself (`npx wrangler secret put ALERT_WEBHOOK_URL`). Without it,
+  error-level events (refund failures, a wrong Live signing key, invalid payment mode,
+  disputes, refund-after-sale) only reach `wrangler tail`. Signature and config alerts are
+  capped at one per Worker isolate per 10 minutes, so forged requests cannot flood it.
+- Check: `/api/health` returns 503 with `"mode":"invalid"` if `DODO_PAYMENTS_MODE` is
+  mistyped, and the 15-minute uptime workflow then fails visibly.
 - The money-alert workflow (every 30 min) now also opens an issue for disputes from the
   last 14 days. Its repository secrets `SUPABASE_PROJECT_URL` and
   `SUPABASE_SERVICE_ROLE_KEY` already exist.

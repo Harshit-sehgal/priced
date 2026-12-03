@@ -71,28 +71,51 @@ const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1
 // any deployment where a forgeable forwarded header is the fallback source.
 const IPV6_RE =
   /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/;
-// IPv4-mapped/embedded forms: ::ffff:192.0.2.1, ::192.0.2.1, 0:0:0:0:0:ffff:192.0.2.1.
-const IPV6_V4_RE =
-  /^::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])\.){3}(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])$/i;
+/**
+ * Rewrite a dotted IPv4 tail ("::ffff:1.2.3.4", "64:ff9b::1.2.3.4",
+ * "0:0:0:0:0:ffff:1.2.3.4") as two hex groups so one IPv6 grammar validates
+ * every spelling. Returns null for a malformed dotted tail.
+ */
+function hexifyV4Tail(address: string): string | null {
+  const m = address.match(/^(.*:)([^:]*\.[^:]*)$/);
+  if (!m) return address;
+  if (!IPV4_RE.test(m[2]!)) return null;
+  const [a, b, c, d] = m[2]!.split(".").map(Number) as [number, number, number, number];
+  return `${m[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+}
+
+/** Eight numeric groups of a validated IPv6 address (zone id already removed). */
+function ipv6Groups(address: string): number[] | null {
+  const hex = hexifyV4Tail(address.toLowerCase());
+  if (!hex || !IPV6_RE.test(hex)) return null;
+  const [head = "", tail] = hex.split("::");
+  const headGroups = head ? head.split(":") : [];
+  const tailGroups = tail ? tail.split(":") : [];
+  const fill = tail === undefined ? [] : Array(8 - headGroups.length - tailGroups.length).fill("0");
+  return [...headGroups, ...fill, ...tailGroups].map((g) => parseInt(g, 16));
+}
 
 /**
  * Rate-limit key for a validated address. An IPv6 subscriber is typically
  * handed a whole /64 and may use any address in it per request, so a
  * per-address bucket would let one client rotate through 2^64 fresh buckets.
- * IPv4-mapped forms are keyed by the embedded IPv4 (their top 64 bits are all
- * zero, so a naive /64 would merge every such client into one bucket).
+ * Addresses that embed an IPv4 (IPv4-mapped ::ffff:0:0/96, the dotted
+ * compatible form, NAT64 64:ff9b::/96) are keyed by that IPv4: their top 64
+ * bits are shared by every such client, so a /64 would merge them all.
  */
 function rateLimitBucket(ip: string): string {
   if (!ip.includes(":")) return ip; // IPv4 or "unknown"
-  const address = (ip.split("%")[0] ?? ip).toLowerCase();
-  const v4 = address.match(/(\d{1,3}(?:\.\d{1,3}){3})$/);
-  if (v4) return v4[1]!;
-  const [head = "", tail] = address.split("::");
-  const headGroups = head ? head.split(":") : [];
-  const tailGroups = tail ? tail.split(":") : [];
-  const fill = tail === undefined ? [] : Array(8 - headGroups.length - tailGroups.length).fill("0");
-  const groups = [...headGroups, ...fill, ...tailGroups];
-  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":")}::/64`;
+  const address = ip.split("%")[0] ?? ip;
+  const g = ipv6Groups(address);
+  if (!g) return "unknown";
+  const zeroTop = g.slice(0, 5).every((x) => x === 0);
+  const mapped = zeroTop && g[5] === 0xffff;
+  const nat64 = g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0);
+  const dottedCompat = zeroTop && g[5] === 0 && address.includes(".");
+  if (mapped || nat64 || dottedCompat) {
+    return [g[6]! >> 8, g[6]! & 0xff, g[7]! >> 8, g[7]! & 0xff].join(".");
+  }
+  return `${g.slice(0, 4).map((x) => x.toString(16)).join(":")}::/64`;
 }
 
 /** Literal IP only: bucket cardinality and Turnstile remoteip stay clean. */
@@ -102,5 +125,5 @@ function isLiteralIp(value: string): boolean {
   if (!value.includes(":")) return false;
   // Zone ids (fe80::1%eth0) are transport-local; validate the address part.
   const address = value.split("%")[0] ?? value;
-  return IPV6_RE.test(address) || IPV6_V4_RE.test(address);
+  return ipv6Groups(address) !== null;
 }

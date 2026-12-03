@@ -63,7 +63,8 @@ export default function PrivacyPage() {
       <h2 className="display" style={{ fontSize: 18 }}>Your IP address</h2>
       <p>
         Priced uses your IP address transiently to rate-limit abuse and does not store it in the
-        application database. Cloudflare and other infrastructure providers may process connection
+        market or analytics tables. Our sign-in provider may record it with your login session.
+        Cloudflare and other infrastructure providers may process connection
         data under their own service terms and privacy documents, with retention periods that may
         differ from Priced&apos;s.
       </p>
@@ -102,6 +103,12 @@ export default function PrivacyPage() {
         payment records with our payment provider. If you are in the EU or UK, that means your data
         is processed outside it.
       </p>
+      <p>
+        The services that process data for Priced are: <strong>Cloudflare</strong> (hosting, and the
+        Turnstile bot check if it is switched on), <strong>Supabase</strong> (database and Google
+        sign-in), <strong>Upstash</strong> (rate-limit counters), <strong>Dodo Payments</strong>{" "}
+        (checkout, refunds and tax) and <strong>Google</strong> (sign-in).
+      </p>
       <p className="small muted" style={{ margin: 0 }}>
         For privacy requests, email{" "}
         <a href="mailto:social.official.me@gmail.com">social.official.me@gmail.com</a>. Do not email
@@ -109,7 +116,7 @@ export default function PrivacyPage() {
       </p>
 
       <p className="small muted">
-        This is a plain-language beta policy, not a lawyer-reviewed document — see{" "}
+        This is a plain-language policy, not a lawyer-reviewed document — see{" "}
         <Link href="/terms">Terms</Link> for what that means. Nothing here limits data-protection
         rights you have by law.
       </p>

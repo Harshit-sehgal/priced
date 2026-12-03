@@ -99,7 +99,7 @@ export default function RefundsPage() {
       </p>
 
       <p className="small muted">
-        Plain-language beta policy, not a lawyer-reviewed document. Nothing here limits refund or
+        Plain-language policy, not a lawyer-reviewed document. Nothing here limits refund or
         consumer rights you have by law or through your payment provider.
       </p>
     </article>
