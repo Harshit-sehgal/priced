@@ -14,9 +14,9 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <div className="shell site-header-inner">
-        <Link href="/" className="wordmark" aria-label="Priced home">
-          <span className="mark" aria-hidden="true">P</span>
-          Priced
+        <Link href="/" className="wordmark" aria-label="BidMore home">
+          <span className="mark" aria-hidden="true">B</span>
+          BidMore
         </Link>
         <nav className="site-nav">
           {/* The premise has to be reachable from every page, not only the

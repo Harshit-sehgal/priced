@@ -54,7 +54,7 @@ export async function GET(req: Request) {
   // Dodo success/cancel return URLs (so a stale value sends a paying customer
   // to a dead host after they have been charged), it is the self-host
   // blocklist in validateCta (so a stale value lets a holder point their CTA
-  // back INTO Priced, which is exactly the confusion that rule prevents), and
+  // back INTO BidMore, which is exactly the confusion that rule prevents), and
   // it is the canonical base for metadata, sitemap and robots.
   //
   // Nothing detected drift before: the app happily serves from a new origin

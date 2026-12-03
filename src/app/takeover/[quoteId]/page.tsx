@@ -114,7 +114,7 @@ export default async function TakeoverPage({ params }: Params) {
 
       <section className="notice">
         <strong>You are buying:</strong> temporary symbolic holder status for {quote.domain}&apos;s
-        tag on Priced. Not the domain registration, not DNS, not the company,
+        tag on BidMore. Not the domain registration, not DNS, not the company,
         not equity, not affiliation. Once taken, a tag is not refundable merely because somebody
         later takes it from you.
       </section>

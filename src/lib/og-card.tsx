@@ -20,9 +20,9 @@ export const OG_SIZE = { width: 1200, height: 630 };
 /** Host printed on cards. Falls back to the product name when no app URL is configured. */
 export function ogHost(): string {
   try {
-    return process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).host : "Priced";
+    return process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).host : "BidMore";
   } catch {
-    return "Priced";
+    return "BidMore";
   }
 }
 
@@ -72,9 +72,9 @@ export function OgFrame({ children, action }: { children: ReactNode; action: str
               fontWeight: 800,
             }}
           >
-            P
+            B
           </div>
-          Priced
+          BidMore
         </div>
         <div style={{ display: "flex", fontSize: 24, color: OG.soft }}>Not the actual domain</div>
       </div>

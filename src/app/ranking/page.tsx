@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const page = parseRankingPage((await searchParams).page) ?? 1;
   return {
     title: page > 1 ? `Full ranking, page ${page}` : "Full ranking",
-    description: "Every held tag on Priced, highest price first.",
+    description: "Every held tag on BidMore, highest price first.",
     alternates: { canonical: rankingHref(page) },
   };
 }

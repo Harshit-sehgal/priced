@@ -7,13 +7,13 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Priced · every domain has a price",
-    template: "%s · Priced",
+    default: "BidMore · every domain has a price",
+    template: "%s · BidMore",
   },
   description:
     "A public market where people pay to become the temporary symbolic holder of recognizable internet domains. Not the actual domains.",
   openGraph: {
-    siteName: "Priced",
+    siteName: "BidMore",
     type: "website",
   },
   twitter: { card: "summary_large_image" },

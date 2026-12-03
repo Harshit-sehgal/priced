@@ -89,21 +89,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (reason === "reserved") {
     return {
       title: `${canonical} is reserved`,
-      description: `${canonical} is reserved by the operator and cannot be claimed on Priced.`,
+      description: `${canonical} is reserved by the operator and cannot be claimed on BidMore.`,
       robots: { index: false, follow: true },
     };
   }
   if (!row || !row.holderUserId) {
     return {
       title: `${canonical} is unclaimed · $5 first claim`,
-      description: `Nobody holds ${canonical}'s tag on Priced yet. First claim costs $5.`,
+      description: `Nobody holds ${canonical}'s tag on BidMore yet. First claim costs $5.`,
       // Empty generated pages stay out of the index (§38).
       robots: { index: false, follow: true },
     };
   }
   return {
     title: `${canonical} is ${money(row.priceCents)} · held by @${row.holderHandle}`,
-    description: `@${row.holderHandle} currently holds the ${canonical} tag on Priced for ${money(row.priceCents)}. Not the actual domain.`,
+    description: `@${row.holderHandle} currently holds the ${canonical} tag on BidMore for ${money(row.priceCents)}. Not the actual domain.`,
     alternates: { canonical: `/domain/${canonical}` },
   };
 }

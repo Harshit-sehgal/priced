@@ -83,7 +83,7 @@ export type ProviderEvent = {
 };
 
 /**
- * The one currency Priced settles in. Quotes, market prices and the amount
+ * The one currency BidMore settles in. Quotes, market prices and the amount
  * check are all integer minor units of THIS currency, so a settlement in any
  * other currency is not comparable and must never fund a takeover.
  */
@@ -300,7 +300,7 @@ class StripeProvider implements PaymentProvider {
             unit_amount: args.amountCents,
             product_data: {
               name: `Take ${args.domain}`,
-              description: "Temporary symbolic holder status on Priced. Not the actual domain.",
+              description: "Temporary symbolic holder status on BidMore. Not the actual domain.",
             },
           },
         },
@@ -409,7 +409,7 @@ function verifyStripeWebhookInternal(
     // We accept both so DEPLOY.md's webhook setup works without extra steps.
     // DEPLOY: the Stripe endpoint must ALSO subscribe to `charge.dispute.*`
     // (created / updated / closed / funds_withdrawn / funds_reinstated) or
-    // chargebacks are invisible to Priced.
+    // chargebacks are invisible to BidMore.
     const isDispute = type.startsWith("charge.dispute.");
     const isCheckoutComplete =
       type === "checkout.session.completed" && (obj.status === "complete" || obj.payment_status === "paid");
@@ -472,7 +472,7 @@ function verifyStripeWebhookInternal(
         currency,
         amountRejection: rejection,
         // Stripe's `amount`/`amount_total` are the charged totals and Stripe Tax
-        // is not enabled for Priced, so there is no tax component to subtract.
+        // is not enabled for BidMore, so there is no tax component to subtract.
         taxAssumedZero: false,
         dispute: isDispute
           ? {

@@ -18,7 +18,7 @@ export default function TermsPage() {
 
       <h2 className="display" style={{ fontSize: 18 }}>1. What you are buying</h2>
       <p>
-        Priced is a paid ranking and listing platform. Paying an accepted offer buys{" "}
+        BidMore is a paid ranking and listing platform. Paying an accepted offer buys{" "}
         <strong>a temporary symbolic display position</strong> on a domain&apos;s price tag and a
         permanent line in this website&apos;s history. The position lasts until somebody else makes a
         higher accepted offer. Payments buy the platform&apos;s display service; they are not paid to

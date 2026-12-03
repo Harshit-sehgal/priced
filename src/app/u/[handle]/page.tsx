@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const spent = sales.length > 0 ? `Latest: ${sales[0].domain} for ${money(sales[0].priceCents)}.` : "";
   return {
     title: `@${h} · holder profile`,
-    description: `@${h}'s Priced holdings and takeover history. ${spent} Not the actual domain.`,
+    description: `@${h}'s BidMore holdings and takeover history. ${spent} Not the actual domain.`,
   };
 }
 

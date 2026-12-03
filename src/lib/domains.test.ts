@@ -74,7 +74,7 @@ test("banned handles survive leetspeak and separator evasion", () => {
 });
 
 test("brand-impersonating handles are refused as substrings", () => {
-  for (const handle of ["priced_support", "pricedteam", "pricedhelp", "teampriced", "price_tag"]) {
+  for (const handle of ["priced_support", "pricedteam", "pricedhelp", "teampriced", "price_tag", "bidmore", "bidmore_support", "teambidmore", "bid_more"]) {
     assert.equal(isHandleAllowed(handle), false, handle);
   }
 });

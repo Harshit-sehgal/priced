@@ -207,7 +207,7 @@ export function CheckoutButton({ quoteId, domain }: { quoteId: string; domain: s
             Before you continue
           </h2>
           <p className="muted" style={{ margin: 0 }}>
-            Only people 18 or older may make paid offers on Priced.
+            Only people 18 or older may make paid offers on BidMore.
           </p>
           <label className="age-confirmation-check">
             <input

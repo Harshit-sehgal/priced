@@ -34,7 +34,7 @@ export function validateCta(rawLabel: unknown, rawUrl: unknown, extraSelfHosts: 
   if (parsed.username || parsed.password) return { ok: false, reason: "url_invalid" };
   if (url.length > 300) return { ok: false, reason: "url_too_long" };
 
-  // The CTA must not point back into Priced itself. The mild reading is
+  // The CTA must not point back into BidMore itself. The mild reading is
   // self-promotion loops and holder-vs-site confusion; the sharp one is that a
   // CTA on our own domain, labelled something like "Verify ownership", borrows
   // the site's legitimacy to phish our own users.

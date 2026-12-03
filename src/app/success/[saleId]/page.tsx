@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { sale } = data;
   return {
     title: `@${sale.buyerHandle} took ${sale.domain} for ${money(sale.priceCents)}`,
-    description: `@${sale.buyerHandle} just took the ${sale.domain} tag on Priced for ${money(sale.priceCents)}. Not the actual domain.`,
+    description: `@${sale.buyerHandle} just took the ${sale.domain} tag on BidMore for ${money(sale.priceCents)}. Not the actual domain.`,
     openGraph: {
       title: `@${sale.buyerHandle} took ${sale.domain} for ${money(sale.priceCents)}`,
       description: "not the actual domain lol",

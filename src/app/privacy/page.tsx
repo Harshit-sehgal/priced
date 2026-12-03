@@ -62,10 +62,10 @@ export default function PrivacyPage() {
 
       <h2 className="display" style={{ fontSize: 18 }}>Your IP address</h2>
       <p>
-        Priced uses your IP address transiently to rate-limit abuse and does not store it in the
+        BidMore uses your IP address transiently to rate-limit abuse and does not store it in the
         application database. Cloudflare and other infrastructure providers may process connection
         data under their own service terms and privacy documents, with retention periods that may
-        differ from Priced&apos;s.
+        differ from BidMore&apos;s.
       </p>
 
       <h2 className="display" style={{ fontSize: 18 }}>Cookies and connections</h2>

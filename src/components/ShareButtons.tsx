@@ -32,14 +32,14 @@ export function ShareButtons({
   if (!saleId && shareSaleId) shareParams.set("shareSaleId", shareSaleId);
   const shareUrl = `${baseShareUrl}?${shareParams.toString()}`;
   const post = saleId
-    ? `I just took ${domain} for ${money(priceCents)} on Priced.\n\nnot the actual domain lol`
+    ? `I just took ${domain} for ${money(priceCents)} on BidMore.\n\nnot the actual domain lol`
     : reserved
-      ? `${domain} is reserved on Priced and cannot be claimed. Not the actual domain.`
+      ? `${domain} is reserved on BidMore and cannot be claimed. Not the actual domain.`
       : unclaimed
-        ? `${domain} is unclaimed on Priced. First claim starts at ${money(priceCents)}. Not the actual domain.`
+        ? `${domain} is unclaimed on BidMore. First claim starts at ${money(priceCents)}. Not the actual domain.`
         : handle
-          ? `@${handle} holds ${domain}'s tag on Priced at ${money(priceCents)}. Not the actual domain.`
-          : `${domain} is listed on Priced at ${money(priceCents)}. Not the actual domain.`;
+          ? `@${handle} holds ${domain}'s tag on BidMore at ${money(priceCents)}. Not the actual domain.`
+          : `${domain} is listed on BidMore at ${money(priceCents)}. Not the actual domain.`;
 
   function shareOnX() {
     track("share_clicked", { domain, saleId });
@@ -51,7 +51,7 @@ export function ShareButtons({
     if (typeof navigator === "undefined" || !navigator.share) return copy("link");
     track("share_clicked", { domain, saleId, native: true });
     try {
-      await navigator.share({ title: `${domain} on Priced`, text: post, url: shareUrl });
+      await navigator.share({ title: `${domain} on BidMore`, text: post, url: shareUrl });
     } catch {
       // user dismissed the share sheet — nothing to do
     }
@@ -78,7 +78,7 @@ export function ShareButtons({
   return (
     <div className="stack" style={{ gap: "var(--space-3)" }}>
       <button className="btn btn-take btn-block" onClick={shareOnX}>
-        {saleId ? `Post on X · I just took ${domain}` : `Post on X · ${domain} on Priced`}
+        {saleId ? `Post on X · I just took ${domain}` : `Post on X · ${domain} on BidMore`}
       </button>
       <button className="btn btn-block" onClick={nativeShare}>
         Share…
@@ -94,7 +94,7 @@ export function ShareButtons({
       <p className="small muted" style={{ margin: 0 }}>
         {saleId
           ? `Post it. Make the next challenger pay more. @${handle} · ${money(priceCents)}`
-          : "Share this Priced tag with others. It does not represent the real domain."}
+          : "Share this BidMore tag with others. It does not represent the real domain."}
       </p>
       {copyError ? (
         <div className="stack" role="status" style={{ gap: "var(--space-1)" }}>

@@ -2,6 +2,19 @@
 
 This file records current integration facts and historical execution evidence. Dodo product eligibility is confirmed by the owner.
 
+## Brand rename to BidMore (code only, not deployed) — 2026-12-03
+
+The owner chose the name BidMore and the domain `bidmore.app` (not bought yet at the time of this entry).
+
+- Done in code: every public "Priced" string in `src/` now reads "BidMore". The wordmark and OG card letter is "B". The about page has a new first misconception, "BidMore is an auction", which says it is not one.
+- Kept on purpose: internal identifiers (`priced_adult_attestation` cookie, `__pricedHealth`, `__pricedPulse`, analytics session key, SQL names, the Worker name `priced`). Changing the cookie name would reset every visitor's 18+ attestation.
+- Handles: `bidmore` is added to the reserved handles and to the brand substring list. The `priced` terms stay reserved.
+- Not done yet: docs outside `src/` still say Priced. `AGENTS.md` still names the product `Priced`.
+- Blockers before deploy:
+  1. The owner buys `bidmore.app`.
+  2. The owner asks Dodo support whether the brand and website change needs a new product review. Dodo approved the product under the name Priced.
+  3. Then connect the domain to the Worker, set `NEXT_PUBLIC_APP_URL=https://bidmore.app`, rebuild, deploy, update the Supabase Auth Site URL and redirect URLs, and update the Dodo webhook URL, product name and description.
+
 ## Workers Paid plan and CPU cap — 2026-12-03
 
 The owner moved the account to Workers Paid. **Live verified:** a burst of 30

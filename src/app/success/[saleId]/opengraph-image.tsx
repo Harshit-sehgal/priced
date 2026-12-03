@@ -5,7 +5,7 @@ import { OG, OG_SIZE, OgFrame, OgLabel, ogDomainLine } from "@/lib/og-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Priced receipt";
+export const alt = "BidMore receipt";
 
 // [saleId] is unbounded and every miss costs two Supabase reads plus a
 // Satori/resvg render, so an attacker could mint infinite cache keys for free.
@@ -46,7 +46,7 @@ export default async function SaleOgImage({ params }: { params: Promise<{ saleId
 
   return new ImageResponse(
     (
-      <OgFrame action={stillHolds ? `Take it for ${money(next!.nextPriceCents)}` : "Search any domain on Priced"}>
+      <OgFrame action={stillHolds ? `Take it for ${money(next!.nextPriceCents)}` : "Search any domain on BidMore"}>
         <OgLabel>{sale && !sale.previousHolderHandle ? "FIRST CLAIM" : "TAG TAKEN"}</OgLabel>
         <div style={{ display: "flex", fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.05 }}>
           {sale ? `@${sale.buyerHandle}` : "Receipt not found"}

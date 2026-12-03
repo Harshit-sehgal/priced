@@ -3,7 +3,7 @@ import { OG, OG_SIZE, OgFrame, OgLabel } from "@/lib/og-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Priced: how much is the internet worth?";
+export const alt = "BidMore: how much is the internet worth?";
 
 // Static card for the homepage and any page without its own image.
 export default function OgImage() {

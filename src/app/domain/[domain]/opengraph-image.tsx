@@ -8,7 +8,7 @@ import { OG, OG_SIZE, OgFrame, OgLabel, ogDomainLine } from "@/lib/og-card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Priced";
+export const alt = "BidMore";
 
 // [domain] is unbounded, so every random value used to be a distinct CDN cache
 // key that always missed, and each miss cost a Supabase read plus a CPU-heavy
@@ -46,7 +46,7 @@ export default async function OgImage({ params }: { params: Promise<{ domain: st
   const priceText = reserved || !evalResult.eligible ? "—" : unclaimed ? "$5" : money(row.priceCents);
   const priceLabel = reserved ? "not claimable" : !evalResult.eligible ? "" : unclaimed ? "first claim" : "current price";
   const action = reserved || !evalResult.eligible
-    ? "Search any domain on Priced"
+    ? "Search any domain on BidMore"
     : unclaimed
       ? "Claim it for $5"
       : `Take it for ${money(quoteFor({ domain: canonical!, holder: row.holderHandle, priceCents: row.priceCents, version: row.version, history: [] }).nextPriceCents)}`;

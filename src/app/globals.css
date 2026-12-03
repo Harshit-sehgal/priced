@@ -1,9 +1,9 @@
-/* PRICED — design system
+/* BIDMORE — design system
    Classic neumorphism: one soft grey surface, shapes raised out of it or
    pressed into it, one indigo for actions. System font (SF Pro on Apple
    devices). Tappable shapes always get a visible focus ring, because the soft
    shadow edges alone are too faint to show where a control is.
-   Decisions and mockups: the Priced Design Basics artifact. */
+   Decisions and mockups: the BidMore Design Basics artifact. */
 
 :root {
   /* surface and ink */

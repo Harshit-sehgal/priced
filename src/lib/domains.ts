@@ -158,17 +158,19 @@ export const BANNED_HANDLES = [
   "price_tag",
   "pricetag",
   "priced",
+  "bidmore",
+  "bid_more",
   "ipt",
 ] as const;
 
 /**
  * Brand terms. Any handle CONTAINING one of these is refused, because the
  * impersonation that actually hurts users is not the bare word "support" (we
- * already ban that) — it is "priced_support", "pricedteam" or "pricedhelp"
+ * already ban that) — it is "bidmore_support", "bidmoreteam" or "pricedhelp"
  * messaging a holder about their payment. Handles are PERMANENT here, so a
  * bad one cannot be cleaned up later; refuse at claim time.
  */
-const BRAND_TERMS = ["priced", "pricetag", "internetpricetag"] as const;
+const BRAND_TERMS = ["bidmore", "priced", "pricetag", "internetpricetag"] as const;
 
 /**
  * Fold the tricks used to slip past an exact-match ban list: separators and

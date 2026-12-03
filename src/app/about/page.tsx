@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "How it works",
   description:
-    "How Priced works: pay the price on a domain's tag, your handle goes on it and into the ranking until someone pays more. Not the actual domain.",
+    "How BidMore works: pay the price on a domain's tag, your handle goes on it and into the ranking until someone pays more. Not the actual domain.",
 };
 
 const SECTIONS = [
@@ -22,6 +22,12 @@ const SECTIONS = [
 
 const MISCONCEPTIONS: { myth: string; truth: React.ReactNode }[] = [
   {
+    myth: "“BidMore is an auction.”",
+    truth: (
+      <>No. Nobody bids against you and nobody waits for a winner. Every tag shows one price. Pay it and your handle goes on the tag at once. Someone else can take it later only by paying the new, higher price.</>
+    ),
+  },
+  {
     myth: "“I now own the domain.”",
     truth: (
       <>No. You get your handle on this website&apos;s tag for that domain. You get no domain registration, no website, no DNS, no trademark and no part of the company.</>
@@ -29,7 +35,7 @@ const MISCONCEPTIONS: { myth: string; truth: React.ReactNode }[] = [
   },
   {
     myth: "“The real company knows about this or approves it.”",
-    truth: <>No. Priced has no connection to the companies whose domains appear here, and holding a tag does not let you speak for them.</>,
+    truth: <>No. BidMore has no connection to the companies whose domains appear here, and holding a tag does not let you speak for them.</>,
   },
   {
     myth: "“It is an investment. I can sell my tag later.”",
@@ -67,7 +73,7 @@ export default function AboutPage() {
       <section className="stack">
         <h1 className="display display-hero">It&apos;s a price tag. Here is how it works.</h1>
         <p className="hero-sub">
-          Every domain has a price tag on Priced. Pay the price and this website shows your handle on
+          Every domain has a price tag on BidMore. Pay the price and this website shows your handle on
           that tag, and you enter the ranking. Your name stays there until somebody pays more.{" "}
           <strong>Not the actual domain.</strong> Just the tag.
         </p>
@@ -173,7 +179,7 @@ export default function AboutPage() {
         <h2 id="h-payout" className="display display-section">Nobody gets paid out</h2>
         <p style={{ margin: 0 }}>
           When your tag is taken, you receive <strong>nothing</strong>: not your money back, not a cut
-          of the new price, not a share of anything. Priced is not an investment, a resale market or a
+          of the new price, not a share of anything. BidMore is not an investment, a resale market or a
           way to make money. Spend what the joke is worth to you, and not more.
         </p>
       </section>
@@ -207,7 +213,7 @@ export default function AboutPage() {
         <h2 id="h-limits" className="display display-section">Some tags are off limits</h2>
         <p style={{ margin: 0 }}>
           A blocklist keeps tags that could be used to impersonate someone dangerous, such as banks,
-          wallets and government sites, off the list. Handles that pretend to be staff or Priced are
+          wallets and government sites, off the list. Handles that pretend to be staff or BidMore are
           refused. If a tag or a handle misleads people, <Link href="/terms">tell us</Link> and it
           comes down. You must be 18 or older to pay.
         </p>
