@@ -36,7 +36,7 @@ test.describe("checkout guards", () => {
     await page.goto(`/domain/${domain}`);
     const input = page.getByLabel(`Your offer for ${domain}`);
     await input.fill("$1,000");
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
     await expect(page.getByText("Click again to confirm")).toBeVisible();
     await page.getByRole("button", { name: "Yes, offer $1,000" }).click();
     await expect(page).toHaveURL(/\/takeover\//);

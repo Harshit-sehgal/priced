@@ -12,12 +12,22 @@ Nobody receives the real domain, website, company, trademark, IP, equity, DNS co
 
 ## Core loop
 
-1. Search any valid domain.
-2. See its current symbolic holder and current price.
-3. Enter an offer at or above the required minimum.
-4. The successful buyer becomes the new holder.
+1. Search any valid domain, or pick one from the ranking.
+2. See its current symbolic holder, current price and the minimum to take it.
+3. Enter an offer at or above the minimum. The page shows the resulting rank before payment.
+4. Confirm 18+ and pay within the 5-minute quote. The successful buyer becomes the new holder and enters the ranking.
 5. Share the takeover publicly.
-6. Someone else can take it later by entering a higher offer.
+6. Someone else can take it at any time by paying the new minimum. The previous holder receives nothing; a payment that did not produce a takeover is refunded automatically.
+
+## Ranking
+
+The homepage is one ranking of held tags:
+
+1. Highest current price first.
+2. Equal prices: the tag whose first claim (`claimed_at`) is earlier ranks higher.
+3. Unclaimed tags come last. The homepage suggests famous unclaimed domains only after one batch read shows nobody holds them and they are not operator-reserved. If that read fails, it shows no suggestions.
+
+The user-facing explanation, including common misconceptions, is the `/about` page.
 
 ## Pricing
 
@@ -32,9 +42,10 @@ The buyer may pay more than the minimum; their selected offer becomes the new ta
 
 ## Repository status
 
-**Implemented (Priced core):** market homepage with search, activity, most
-contested, fastest rising and newly claimed; domain pages with transparent
-price math and permanent provenance ledger (previous holder, price delta,
+**Implemented (Priced core):** ranked homepage with search (top three sized by
+rank, then everyone else in price order, then famous unclaimed names);
+domain pages that show the tag now beside the tag with your offer and your
+resulting rank, with transparent price math and permanent provenance ledger (previous holder, price delta,
 first claims, totals); holder profiles with optional bio, avatar fields and a
 safe external CTA shown on the profile and on held tags; owner-only holder
 analytics at `/u/[handle]/analytics` (real counts from `analytics_events`,

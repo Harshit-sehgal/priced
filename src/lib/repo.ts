@@ -39,6 +39,7 @@ const adapter: RepoAdapter = isProdDatastore ? supabaseAdapter : memoryAdapter;
 // ------------------------------------------------------------------- reads
 export const getDomain = adapter.getDomain;
 export const getDomainForDisplay = adapter.getDomainForDisplay;
+export const getDomains = adapter.getDomains;
 export const listMarket = adapter.listMarket;
 export const listSalesForBuyer = adapter.listSalesForBuyer;
 export const listMostContested = adapter.listMostContested;

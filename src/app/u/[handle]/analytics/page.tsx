@@ -71,8 +71,8 @@ export default async function HolderAnalyticsPage({ params }: Params) {
   return (
     <div className="stack-lg">
       <section className="stack">
-        <p className="eyebrow">Holder analytics · last {analytics.windowDays} days</p>
         <h1 className="display display-section">Your tags, measured.</h1>
+        <div className="tag-meta"><span className="key">Last {analytics.windowDays} days</span></div>
         <p className="muted" style={{ margin: 0 }}>
           Real counts from Priced traffic. Nothing estimated, nothing projected.
         </p>

@@ -16,14 +16,15 @@ test.describe("Priced branding", () => {
 
   test("homepage hero says Priced, never the old name", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".eyebrow").first()).toHaveText("Priced");
+    await expect(page).toHaveTitle(/Priced/);
+    await expect(page.locator(".wordmark")).toHaveText(/priced/i);
     const body = page.locator("body");
     await expect(body).not.toContainText("Internet Price Tag");
   });
 
   test("domain page metadata copy references Priced", async ({ page }) => {
     await page.goto("/domain/openai.com");
-    await expect(page.locator(".eyebrow").first()).toHaveText(/Priced tag/i);
+    await expect(page).toHaveTitle(/· Priced$/);
     await expect(page.locator("body")).not.toContainText("Internet Price Tag");
   });
 

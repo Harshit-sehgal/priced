@@ -14,7 +14,7 @@ test.describe("full takeover loop (demo mode)", () => {
 
     // Unclaimed state and the $5 minimum offer.
     await expect(page.getByText("Nobody holds this tag yet.")).toBeVisible();
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
 
     // Server-authoritative quote confirmation page.
     await expect(page).toHaveURL(/\/takeover\//);
@@ -44,7 +44,7 @@ test.describe("full takeover loop (demo mode)", () => {
     await expect(page.getByText("@smoketest").first()).toBeVisible();
     // The holder sees their own state, not an offer form against themselves.
     await expect(page.getByText("You hold this tag.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with this offer" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toHaveCount(0);
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: "Copy link" }).click();
     await expect(page.getByRole("button", { name: "Copied!", exact: true })).toBeVisible();
@@ -57,7 +57,7 @@ test.describe("full takeover loop (demo mode)", () => {
     await handleFor(page.request);
 
     await page.goto(`/domain/${domain}`);
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
     await expect(page).toHaveURL(/\/takeover\//);
     await confirmAdultAndContinue(page);
     await expect(page).toHaveURL(/\/checkout\/mock/);
@@ -77,7 +77,7 @@ test.describe("holder profiles (/u/[handle])", () => {
     await handleFor(page.request);
 
     await page.goto(`/domain/${domain}`);
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
     await confirmAdultAndContinue(page);
     await page.getByRole("button", { name: "Pay (succeed)" }).click();
     await expect(page).toHaveURL(/\/success\//, { timeout: 10_000 });
@@ -103,7 +103,7 @@ test.describe("holder profiles (/u/[handle])", () => {
     const domain = uniqueDomain();
     await handleFor(page.request);
     await page.goto(`/domain/${domain}`);
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
     await expect(page).toHaveURL(/\/takeover\//);
 
     await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -126,9 +126,9 @@ test.describe("mobile viewport (§32)", () => {
     await page.goto("/domain/openai.com");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("openai.com");
     await expect(page.getByText("@latentspace").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with this offer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toBeVisible();
     // CTA is comfortably within the first two viewports.
-    const cta = page.getByRole("button", { name: "Continue with this offer" });
+    const cta = page.getByRole("button", { name: /^(Claim|Take) it for \$/ });
     await expect(cta).toBeInViewport({ ratio: 0.5 });
   });
 });

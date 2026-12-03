@@ -93,8 +93,8 @@ function MockCheckoutInner() {
 
   return (
     <div className="stack" style={{ maxWidth: 560 }}>
-      <p className="eyebrow">Demo checkout</p>
       <h1 className="display display-section">{domain}</h1>
+      <div className="tag-meta"><span className="key">Demo checkout</span></div>
       <div className="panel">
         <div className="panel-header">
           <span className="eyebrow">Simulated payment</span>

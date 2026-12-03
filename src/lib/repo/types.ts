@@ -114,6 +114,8 @@ export type RepoAdapter = {
    * and ledger; the money gates (createQuote/finalize_takeover) stay strict.
    */
   getDomainForDisplay(domain: string): Promise<RepoDomain | null>;
+  /** Display read of several domains in one query. Unknown or malformed names are skipped. */
+  getDomains(domains: readonly string[]): Promise<RepoDomain[]>;
   listMarket(limit?: number): Promise<RepoDomain[]>;
   /** Sales where the given handle is the buyer, newest first. */
   listSalesForBuyer(buyerHandle: string, limit?: number): Promise<RepoSale[]>;

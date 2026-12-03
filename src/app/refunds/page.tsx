@@ -9,7 +9,6 @@ export const metadata = { title: "Refund Policy" };
 export default function RefundsPage() {
   return (
     <article className="stack" style={{ maxWidth: 760 }}>
-      <p className="eyebrow">Legal</p>
       <h1 className="display display-section">Refund Policy</h1>
       <p className="small muted">
         Short version: if the takeover didn&apos;t happen, your money comes back on its own. If it did

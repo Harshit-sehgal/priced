@@ -1,8 +1,10 @@
 import { ImageResponse } from "next/og";
+import { OG } from "@/lib/og-card";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
+// Same mark as the header: an indigo P on the soft grey surface.
 export default function AppleIcon() {
   return new ImageResponse(
     (
@@ -13,14 +15,13 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#16150f",
-          color: "#f4f1ea",
-          fontFamily: "monospace",
-          fontSize: 120,
-          fontWeight: 700,
+          background: OG.surf,
+          color: OG.accent,
+          fontSize: 112,
+          fontWeight: 800,
         }}
       >
-        P<span style={{ color: "#2fbf7f" }}>.</span>
+        P
       </div>
     ),
     size,

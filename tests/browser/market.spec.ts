@@ -19,18 +19,29 @@ test.describe("homepage and discovery", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("github.com");
   });
 
-  test("recent activity feed shows takeover entries", async ({ page }) => {
+  test("ranking shows the highest price first and unclaimed names last", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(/took\s+/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Top three" })).toBeVisible();
+    // The podium is laid out #2 · #1 · #3 by CSS, but the DOM keeps rank order,
+    // so the prices read top to bottom must never go up.
+    const prices = (await page.locator(".podium .pt .price, .ranks .rank-line .price").allTextContents())
+      .map((t) => Math.round(Number(t.replace(/[$,]/g, "")) * 100));
+    expect(prices.length).toBeGreaterThan(3);
+    for (let i = 1; i < prices.length; i++) expect(prices[i]).toBeLessThanOrEqual(prices[i - 1]);
+    const unclaimed = page.getByRole("heading", { name: "Unclaimed" });
+    if (await unclaimed.count()) {
+      const lastRanked = page.locator(".ranks .rank-line").last();
+      const [rankedBox, unclaimedBox] = await Promise.all([lastRanked.boundingBox(), unclaimed.boundingBox()]);
+      expect(unclaimedBox!.y).toBeGreaterThan(rankedBox!.y);
+      await expect(page.getByRole("link", { name: /^Claim .+ for \$5$/ }).first()).toBeVisible();
+    }
   });
 
-  test("most-fought-over module renders contested domains or the empty state", async ({ page }) => {
+  test("ranked tiles lead with the holder and offer the next price", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Most Fought Over" })).toBeVisible();
-    // Demo seed has no multi-sale domains; either state is valid.
-    const contested = page.locator(".market-table").nth(1); // second table on the page
-    const empty = page.getByText("Nothing has been fought over yet");
-    await expect(contested.or(empty).first()).toBeVisible();
+    const top = page.locator(".podium .p1 .pt");
+    await expect(top.locator(".holder")).toHaveText(/^@/);
+    await expect(top.getByRole("link", { name: /^Take it for \$/ })).toBeVisible();
   });
 });
 
@@ -41,7 +52,7 @@ test.describe("unclaimed domain experience", () => {
     await expect(page.getByText("Nobody holds this tag yet.")).toBeVisible();
     await expect(page.getByText("Minimum first claim", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Your offer for figma.com")).toHaveValue("5.00");
-    await expect(page.getByRole("button", { name: "Continue with this offer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toBeVisible();
     await expect(page.getByText("You are not buying the domain")).toBeVisible();
   });
 
@@ -64,7 +75,7 @@ test.describe("claimed domain page", () => {
     await expect(page.getByText("1% of current")).toBeVisible();
     await expect(page.getByText("Minimum increase")).toBeVisible();
     await expect(page.getByLabel("Your offer for openai.com")).toHaveValue("949.40");
-    await expect(page.getByRole("button", { name: "Continue with this offer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toBeVisible();
     // History ledger exists (seeded demo history).
     await expect(page.getByText("Tag History")).toBeVisible();
   });
@@ -74,6 +85,6 @@ test.describe("reduced motion", () => {
   test("page is usable with animations disabled", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/domain/openai.com");
-    await expect(page.getByRole("button", { name: "Continue with this offer" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /^(Claim|Take) it for \$/ })).toBeEnabled();
   });
 });

@@ -119,7 +119,6 @@ export default async function HolderPage({ params }: Params) {
     <div className="stack-lg">
       <LiveRefresh />
       <section className="stack">
-        <p className="eyebrow">Holder profile</p>
         <h1 className="display display-section">@{profile.handle}</h1>
         {profile.displayName ? <p className="mono" style={{ margin: 0 }}>{profile.displayName}</p> : null}
         {profile.bio ? <p className="muted" style={{ margin: 0, maxWidth: 560 }}>{profile.bio}</p> : null}
@@ -135,7 +134,7 @@ export default async function HolderPage({ params }: Params) {
           ) : null}
         </div>
         {isOwn ? (
-          <div className="row-split" style={{ alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+          <div className="row-split" style={{ alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
             <ProfileEditor
               initialBio={profile.bio}
               initialCtaLabel={profile.ctaLabel}
