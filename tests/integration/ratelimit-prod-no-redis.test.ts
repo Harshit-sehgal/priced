@@ -46,6 +46,24 @@ test("the misconfiguration is logged at error level, once", async () => {
   assert.match(hits[0]!, /"level":"error"/);
 });
 
+// The handle route is money-adjacent (a handle is required before purchase),
+// so it uses the fail-closed limiter too. Without the anon key auth is "not
+// configured", so the route falls back to the demo viewer and reaches the
+// limiter without touching the datastore.
+test("the handle route fails closed too", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { POST } = (await import("../../src/app/api/handle/route.ts")) as any;
+  const res = (await POST(
+    new Request("http://localhost/api/handle", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.3" },
+      body: JSON.stringify({ handle: "newholder" }),
+    }),
+  )) as { status: number; body: unknown };
+  assert.equal(res.status, 429);
+  assert.deepEqual(res.body, { error: "rate_limited" });
+});
+
 test("telemetry limits keep the per-isolate memory fallback", async () => {
   assert.equal(await rateLimit("analytics:ip:203.0.113.2", 2, 60_000), true);
   assert.equal(await rateLimit("analytics:ip:203.0.113.2", 2, 60_000), true);
