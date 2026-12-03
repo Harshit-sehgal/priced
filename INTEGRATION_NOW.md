@@ -2,6 +2,16 @@
 
 This file records current integration facts and historical execution evidence. Dodo product eligibility is confirmed by the owner.
 
+## Workers Paid plan and CPU cap — 2026-12-03
+
+The owner moved the account to Workers Paid. **Live verified:** a burst of 30
+page requests returned 30 × 200 with no `exceededCpu` outcome; the worst
+request used 347 ms of CPU (median 21 ms), which the free plan would have
+rejected. `wrangler.jsonc` now sets `limits.cpu_ms` to 1000 so one runaway
+request cannot burn billable CPU. Account-wide spend control is the Workers
+spending limit in Billing → Spend Management (owner-managed; blocks the
+Worker with error 1103 when reached).
+
 ## Live Test-mode payment trials — 2026-12-03
 
 **Live verified (Dodo Test Mode)** on the beta Worker version `52eb843b`.

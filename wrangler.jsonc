@@ -4,6 +4,11 @@
   "name": "priced",
   "compatibility_date": "2026-09-11",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Workers Paid allows 30 s of CPU per request by default. Measured live
+  // requests use about 21 ms (median) and 347 ms (worst, cold start), so 1 s
+  // stops a runaway request from burning billable CPU without hurting real
+  // traffic. Raise it only with a measurement that shows the need.
+  "limits": { "cpu_ms": 1000 },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
