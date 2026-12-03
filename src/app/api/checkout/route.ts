@@ -6,7 +6,7 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import { rateLimitAll } from "@/lib/ratelimit";
 import { persistAnalyticsEvent } from "@/lib/analytics-server";
 import { logEvent } from "@/lib/logger";
-import { clientIp } from "@/lib/client-ip";
+import { clientIp, exactClientIp } from "@/lib/client-ip";
 import { isAuthConfigured } from "@/lib/auth";
 import { ADULT_ATTESTATION_COOKIE, getCookieValue, verifyAdultAttestationToken } from "@/lib/adult-attestation";
 
@@ -61,7 +61,9 @@ export async function POST(req: Request) {
   }
 
   // Bot protection (§45): fail closed when Turnstile is configured.
-  const turnstile = await verifyTurnstile(turnstileToken, ip === "unknown" ? null : ip);
+  // `ip` is a rate-limit bucket (IPv6 /64); siteverify wants the real address.
+  const remoteIp = exactClientIp(req.headers);
+  const turnstile = await verifyTurnstile(turnstileToken, remoteIp === "unknown" ? null : remoteIp);
   if (!turnstile.ok) {
     await persistAnalyticsEvent({ event: "checkout_blocked_bot", userId: user.id, props: { reason: turnstile.reason } });
     return NextResponse.json({ error: "bot_check_failed", detail: turnstile.reason }, { status: 403 });

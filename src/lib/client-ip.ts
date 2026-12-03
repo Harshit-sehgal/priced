@@ -18,6 +18,12 @@
  * headers are trusted:
  *   1. `cf-connecting-ip`   — set by Cloudflare, stripped from client input.
  *   2. `x-vercel-forwarded-for` — set by Vercel's edge, not client-settable.
+ * On Vercel (`process.env.VERCEL`) `cf-connecting-ip` is NOT trusted: nothing
+ * there strips it from client input, so only the Vercel header counts.
+ *
+ * The returned value is a rate-limit KEY: IPv6 is collapsed to its /64 (see
+ * `rateLimitBucket`). Use `exactClientIp` where the literal address is needed
+ * (Turnstile remoteip).
  *
  * `x-real-ip` is deliberately NOT trusted: it is client-sendable on any path
  * where the edge does not overwrite it (direct-to-origin bypass, non-Vercel
@@ -34,7 +40,20 @@
  * rather than escaping the limiter entirely.
  */
 export function clientIp(headers: Headers): string {
-  const platform = headers.get("cf-connecting-ip") ?? headers.get("x-vercel-forwarded-for");
+  return rateLimitBucket(exactClientIp(headers));
+}
+
+/**
+ * The client's literal address, for Turnstile `remoteip` only. Rate-limit and
+ * dedupe keys must use {@link clientIp}, which collapses IPv6 to its /64.
+ */
+export function exactClientIp(headers: Headers): string {
+  // On Vercel nothing strips a client-sent cf-connecting-ip, so it is
+  // attacker-controlled there; only Vercel's own header is trusted. Read at
+  // call time so the rollback deployment needs no rebuild-time switch.
+  const platform = process.env.VERCEL
+    ? headers.get("x-vercel-forwarded-for")
+    : (headers.get("cf-connecting-ip") ?? headers.get("x-vercel-forwarded-for"));
   if (platform) {
     const value = platform.split(",")[0]?.trim();
     if (value && isLiteralIp(value)) return value;
@@ -55,6 +74,26 @@ const IPV6_RE =
 // IPv4-mapped/embedded forms: ::ffff:192.0.2.1, ::192.0.2.1, 0:0:0:0:0:ffff:192.0.2.1.
 const IPV6_V4_RE =
   /^::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])\.){3}(?:25[0-5]|(?:2[0-4]|1?[0-9])?[0-9])$/i;
+
+/**
+ * Rate-limit key for a validated address. An IPv6 subscriber is typically
+ * handed a whole /64 and may use any address in it per request, so a
+ * per-address bucket would let one client rotate through 2^64 fresh buckets.
+ * IPv4-mapped forms are keyed by the embedded IPv4 (their top 64 bits are all
+ * zero, so a naive /64 would merge every such client into one bucket).
+ */
+function rateLimitBucket(ip: string): string {
+  if (!ip.includes(":")) return ip; // IPv4 or "unknown"
+  const address = (ip.split("%")[0] ?? ip).toLowerCase();
+  const v4 = address.match(/(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) return v4[1]!;
+  const [head = "", tail] = address.split("::");
+  const headGroups = head ? head.split(":") : [];
+  const tailGroups = tail ? tail.split(":") : [];
+  const fill = tail === undefined ? [] : Array(8 - headGroups.length - tailGroups.length).fill("0");
+  const groups = [...headGroups, ...fill, ...tailGroups];
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":")}::/64`;
+}
 
 /** Literal IP only: bucket cardinality and Turnstile remoteip stay clean. */
 function isLiteralIp(value: string): boolean {

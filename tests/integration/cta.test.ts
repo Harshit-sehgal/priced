@@ -52,6 +52,29 @@ test("cta: rejects links back into Priced itself", () => {
   }
 });
 
+// `new URL("https://host./x").host` keeps the trailing dot, and DNS treats
+// "host." and "host" as the same name, so the dot slipped a self-link past the
+// reserved-host check.
+test("cta: a trailing dot or different case does not bypass the self-host check", () => {
+  process.env.NEXT_PUBLIC_APP_URL = "https://priced.game";
+  try {
+    assert.deepEqual(validateCta("Home", "https://priced.game./x"), { ok: false, reason: "host_reserved" });
+    assert.deepEqual(validateCta("Home", "https://PRICED.GAME../x"), { ok: false, reason: "host_reserved" });
+    assert.deepEqual(
+      validateCta("Verify", "https://priced.pricedapp.workers.dev./x", ["priced.pricedapp.workers.dev"]),
+      { ok: false, reason: "host_reserved" },
+    );
+    // A self host passed WITH a dot still matches the dotless form.
+    assert.deepEqual(validateCta("Home", "https://live.example/x", ["Live.Example."]), {
+      ok: false,
+      reason: "host_reserved",
+    });
+    assert.ok(validateCta("Elsewhere", "https://example.com./").ok, "unrelated dotted hosts stay allowed");
+  } finally {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+  }
+});
+
 test("bio: null, empty and trimmed-long inputs", () => {
   assert.deepEqual(validateBio(null), { ok: true, bio: null });
   assert.deepEqual(validateBio(""), { ok: true, bio: null });
