@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listMarket, seedDemoMarket, type RepoDomain } from "@/lib/repo";
+import { getDomain, listMarket, seedDemoMarket, type RepoDomain } from "@/lib/repo";
 import { money, quoteFor } from "@/lib/game.ts";
 import { SearchBar } from "@/components/SearchBar";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { evaluateDomain } from "@/lib/domains.ts";
+import { unclaimedSuggestions } from "@/lib/unclaimed.ts";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -61,8 +62,13 @@ export default async function Home() {
   const rows = await listMarket(RANKING_SIZE);
   const [first, second, third] = rows;
   const rest = rows.slice(3);
-  const held = new Set(rows.map((r) => r.domain));
-  const unclaimed = FAMOUS_UNCLAIMED.filter((d) => !held.has(d) && evaluateDomain(d).eligible).slice(0, 6);
+  const ranked = new Set(rows.map((r) => r.domain));
+  const unclaimed = await unclaimedSuggestions(
+    FAMOUS_UNCLAIMED.filter((d) => evaluateDomain(d).eligible),
+    ranked,
+    async (d) => (await getDomain(d))?.holderUserId ?? null,
+    6,
+  );
 
   return (
     <div className="stack-lg">
