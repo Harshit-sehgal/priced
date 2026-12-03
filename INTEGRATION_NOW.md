@@ -2,6 +2,56 @@
 
 This file records current integration facts and historical execution evidence. Dodo product eligibility is confirmed by the owner.
 
+## Workers Paid plan and CPU cap — 2026-12-03
+
+The owner moved the account to Workers Paid. **Live verified:** a burst of 30
+page requests returned 30 × 200 with no `exceededCpu` outcome; the worst
+request used 347 ms of CPU (median 21 ms), which the free plan would have
+rejected. `wrangler.jsonc` now sets `limits.cpu_ms` to 1000 so one runaway
+request cannot burn billable CPU. Account-wide spend control is the Workers
+spending limit in Billing → Spend Management (owner-managed; blocks the
+Worker with error 1103 when reached).
+
+## Live Test-mode payment trials — 2026-12-03
+
+**Live verified (Dodo Test Mode)** on the beta Worker version `52eb843b`.
+Checkout redirects to `test.checkout.dodopayments.com`, so no real money
+moved. Every trial was checked in the Supabase tables after it ran.
+
+| Trial | Tag | Result |
+|---|---|---|
+| Successful $5 first claim, card 4242… | pricedtrial-one.com | Pass. Domain $5 v1, one sale 500/0, quote `consumed`, `payment.succeeded` `processed`. |
+| Declined card 4000 0000 0000 0002 | pricedtrial-two.com | Pass for money: no domain, no sale, no refund; `payment.failed` `ignored`. UX defect: the return page said "Finalizing…". Fixed below. |
+| Abandoned checkout | pricedtrial-three.com | Pass. No domain row; quote left at `checkout_created` to expire. |
+| $200 offer above a $5 minimum | pricedtrial-four.com | Pass. Domain 20000, sale 20000/0, quote `next_price_cents` 20000. A $200 takeover over a $10 minimum was not run: it needs a second account ("You can't outbid yourself" was confirmed). |
+| Two quotes, both paid | pricedtrial-five.com | Pass. First payment `processed`, one sale. Second payment `ignored quote_expired`, refund `succeeded` after 1 attempt, `refund.succeeded` received. |
+
+Not run: duplicate webhook delivery via the Dodo dashboard Resend button
+(needs the owner's dashboard session).
+
+Findings:
+
+1. **Blocker: Cloudflare Workers free-plan CPU limit.** Requests used 19–88 ms
+   of CPU against the 10 ms free-plan limit. They pass only while Cloudflare's
+   burst allowance lasts. After a few minutes of trial traffic from one browser,
+   signed-in and anonymous pages returned error 1102 ("Worker exceeded
+   resource limits", HTTP 503, `exceededCpu` in `wrangler tail`). The site
+   recovered after about 4 idle minutes. This is a different cause from the
+   dirty-build 1102 incident recorded below: that one failed every render.
+   The fix is the Workers Paid plan (raises the CPU limit) or another host.
+   Both are owner decisions. It was not measured whether the Next.js 16.4.6
+   upgrade changed CPU per request: the wrangler login lacks the analytics
+   scope.
+2. **Tax is added on top of the offer.** With an Indian billing address Dodo
+   added 18% GST ($5.00 + $0.90 = $5.90); with a US address the tax was $0.00.
+   The webhook validates `total_amount - tax`, so takeovers stay correct, and
+   refunds send no amount, so Dodo refunds the full charge including tax. The
+   offer box and the explainer now say that tax is added at checkout.
+3. **Raw quote errors.** A platform 503 showed "quote failed (503)". The offer
+   box now shows a plain message per status class.
+4. Dodo serves two checkout layouts (billing-first and email-first, with the
+   card form sometimes collapsed). Both completed payments.
+
 ## Next.js security upgrade and full ranking — 2026-12-03
 
 `npm audit --omit=dev` reported a critical advisory set for `next`
