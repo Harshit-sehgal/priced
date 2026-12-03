@@ -37,6 +37,28 @@ test.describe("homepage and discovery", () => {
     }
   });
 
+  test("View all opens the full ranking in the same order as the home page", async ({ page }) => {
+    await page.goto("/");
+    const homeDomains = await page.locator(".podium .pt .holds a, .ranks .rank-line .holds a").allTextContents();
+    await page.getByRole("link", { name: "View all", exact: true }).click();
+    await expect(page).toHaveURL(/\/ranking$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Full ranking" })).toBeVisible();
+    const lines = page.locator(".ranks .rank-line");
+    await expect(lines.first().locator(".num")).toHaveText(/1$/);
+    const fullDomains = await lines.locator(".holds a").allTextContents();
+    // The home page shows the head of the same list the ranking page shows in full.
+    expect(fullDomains.slice(0, homeDomains.length)).toEqual(homeDomains);
+    const prices = (await lines.locator(".price").allTextContents()).map((t) => Math.round(Number(t.replace(/[$,]/g, "")) * 100));
+    for (let i = 1; i < prices.length; i++) expect(prices[i]).toBeLessThanOrEqual(prices[i - 1]);
+  });
+
+  test("the full ranking refuses malformed and empty page numbers", async ({ page }) => {
+    for (const q of ["?page=0", "?page=02", "?page=abc", "?page=999"]) {
+      const res = await page.goto(`/ranking${q}`);
+      expect(res?.status(), `/ranking${q}`).toBe(404);
+    }
+  });
+
   test("ranked tiles lead with the holder and offer the next price", async ({ page }) => {
     await page.goto("/");
     const top = page.locator(".podium .p1 .pt");

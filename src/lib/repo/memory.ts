@@ -22,6 +22,7 @@ import {
   QUOTE_TTL_MS,
   REFUND_CLAIM_LEASE_MS,
   bestRisePerDomain,
+  collectRankedPage,
   dropReservedRows,
   filterOutReserved,
   isIdShaped,
@@ -112,11 +113,25 @@ export async function listMarket(limit = DEFAULT_MARKET_LIMIT): Promise<RepoDoma
   // Mirrors the Supabase path: reserved tags are dropped from listings too.
   // There is no operator blocklist without a database, so only the static one
   // applies here — dropReservedRows checks both.
-  const ranked = [...mem().domains.values()]
-    .filter((d) => d.holderUserId)
-    .sort((a, b) => b.priceCents - a.priceCents || a.claimedAt!.localeCompare(b.claimedAt!))
-    .slice(0, overFetch(limit));
+  const ranked = rankedHeld().slice(0, overFetch(limit));
   return dropReservedRows(ranked, (d) => d.domain, new Set<string>(), limit);
+}
+
+/** Held tags in rank order: price DESC, claimed_at ASC, domain ASC (as in SQL). */
+function rankedHeld(): RepoDomain[] {
+  return [...mem().domains.values()]
+    .filter((d) => d.holderUserId)
+    .sort(
+      (a, b) =>
+        b.priceCents - a.priceCents ||
+        a.claimedAt!.localeCompare(b.claimedAt!) ||
+        (a.domain < b.domain ? -1 : a.domain > b.domain ? 1 : 0),
+    );
+}
+
+export async function listMarketPage(offset: number, limit: number): Promise<{ rows: RepoDomain[]; hasMore: boolean }> {
+  const ranked = rankedHeld();
+  return collectRankedPage(async (from, size) => ranked.slice(from, from + size), new Set<string>(), offset, limit);
 }
 
 /** Sales where the given handle is the buyer, newest first. */

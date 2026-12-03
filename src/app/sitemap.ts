@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // is "we say it everywhere", the explainer has to be indexable.
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${base}/about`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/ranking`, changeFrequency: "hourly", priority: 0.8 },
     { url: `${base}/terms`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/privacy`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/refunds`, changeFrequency: "monthly", priority: 0.3 },

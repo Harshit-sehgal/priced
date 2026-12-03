@@ -115,6 +115,52 @@ export async function dropReservedRows<T>(
   return kept;
 }
 
+/** Rows read per database round trip when the full ranking is paged. */
+export const MARKET_SCAN_CHUNK = 500;
+/** Rows per page of the full ranking at /ranking. */
+export const RANKING_PAGE_SIZE = 100;
+
+/**
+ * One page of the full ranking: the visible rows at positions
+ * [offset, offset + limit) in rank order, and whether more follow.
+ *
+ * WHY it scans from the top instead of asking the database for one range:
+ * reserved tags are dropped AFTER the read (part of the blocklist is code, not
+ * a table), so a plain `range(offset, …)` would number a page as if hidden rows
+ * were still there. Rank 101 on page 2 must be the row that follows rank 100 on
+ * page 1. Counting visible rows from the top keeps every page consistent with
+ * the homepage and with the "#n of N" rank on a domain page. The cost grows
+ * with page depth (page p reads about p × 100 rows, in chunks of
+ * MARKET_SCAN_CHUNK), which is acceptable while the market is small.
+ *
+ * `fetchChunk(from, size)` must return rows in rank order and fewer than
+ * `size` rows only at the end of the table.
+ */
+export async function collectRankedPage(
+  fetchChunk: (from: number, size: number) => Promise<RepoDomain[]>,
+  dbReserved: Set<string>,
+  offset: number,
+  limit: number,
+  chunkSize = MARKET_SCAN_CHUNK,
+): Promise<{ rows: RepoDomain[]; hasMore: boolean }> {
+  const { evaluateDomain } = await import("../domains.ts");
+  const rows: RepoDomain[] = [];
+  let skipped = 0;
+  for (let from = 0; ; from += chunkSize) {
+    const batch = await fetchChunk(from, chunkSize);
+    for (const row of batch) {
+      if (dbReserved.has(row.domain) || evaluateDomain(row.domain).reason === "reserved") continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      if (rows.length === limit) return { rows, hasMore: true };
+      rows.push(row);
+    }
+    if (batch.length < chunkSize) return { rows, hasMore: false };
+  }
+}
+
 export async function filterOutReserved(domains: string[], dbReserved: Set<string>): Promise<string[]> {
   const { evaluateDomain } = await import("../domains.ts");
   return domains.filter(

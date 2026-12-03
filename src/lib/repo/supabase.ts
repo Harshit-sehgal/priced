@@ -28,6 +28,7 @@ import {
   isIdShaped,
   joinContested,
   joinRising,
+  collectRankedPage,
   overFetch,
   rankContested,
   rankRising,
@@ -139,9 +140,28 @@ export async function listMarket(limit = DEFAULT_MARKET_LIMIT): Promise<RepoDoma
     .not("holder_user_id", "is", null)
     .order("price_cents", { ascending: false })
     .order("claimed_at", { ascending: true })
+    // Final tie-break so equal rows keep one order between reads; the paged
+    // ranking relies on it (a row must not appear on two pages).
+    .order("domain", { ascending: true })
     .limit(overFetch(limit));
   if (error) throw error;
   return dropReservedRows((data ?? []).map(toDomain), (d) => d.domain, await reservedDisplaySet(), limit);
+}
+
+export async function listMarketPage(offset: number, limit: number): Promise<{ rows: RepoDomain[]; hasMore: boolean }> {
+  const fetchChunk = async (from: number, size: number): Promise<RepoDomain[]> => {
+    const { data, error } = await client()
+      .from("domains")
+      .select("*")
+      .not("holder_user_id", "is", null)
+      .order("price_cents", { ascending: false })
+      .order("claimed_at", { ascending: true })
+      .order("domain", { ascending: true })
+      .range(from, from + size - 1);
+    if (error) throw error;
+    return (data ?? []).map(toDomain);
+  };
+  return collectRankedPage(fetchChunk, await reservedDisplaySet(), offset, limit);
 }
 
 /** Sales where the given handle is the buyer, newest first. */
