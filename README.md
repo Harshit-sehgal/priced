@@ -32,9 +32,10 @@ The buyer may pay more than the minimum; their selected offer becomes the new ta
 
 ## Repository status
 
-**Implemented (Priced core):** market homepage with search, activity, most
-contested, fastest rising and newly claimed; domain pages with transparent
-price math and permanent provenance ledger (previous holder, price delta,
+**Implemented (Priced core):** ranked homepage with search (top three sized by
+rank, then everyone else in price order, then famous unclaimed names);
+domain pages that show the tag now beside the tag with your offer and your
+resulting rank, with transparent price math and permanent provenance ledger (previous holder, price delta,
 first claims, totals); holder profiles with optional bio, avatar fields and a
 safe external CTA shown on the profile and on held tags; owner-only holder
 analytics at `/u/[handle]/analytics` (real counts from `analytics_events`,

@@ -38,7 +38,7 @@ test.describe("OG cards", () => {
     const domain = uniqueDomain();
     await handleFor(request);
     await page.goto(`/domain/${domain}`);
-    await page.getByRole("button", { name: "Continue with this offer" }).click();
+    await page.getByRole("button", { name: /^(Claim|Take) it for \$/ }).click();
     await confirmAdultAndContinue(page);
     await page.getByRole("button", { name: "Pay (succeed)" }).click();
     await expect(page).toHaveURL(/\/success\//, { timeout: 10_000 });

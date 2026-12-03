@@ -14,21 +14,18 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <div className="shell site-header-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", flex: 1, minWidth: 0 }}>
-          <Link href="/" className="wordmark">
-            Priced<span className="tick">.</span>
-          </Link>
-        </div>
-        <nav style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
+        <Link href="/" className="wordmark" aria-label="Priced home">
+          <span className="mark" aria-hidden="true">P</span>
+          Priced
+        </Link>
+        <nav className="site-nav">
           {/* The premise has to be reachable from every page, not only the
               homepage hero — most inbound traffic lands on a shared tag or
               receipt link and never sees the front page. */}
-          <Link href="/about" className="small mono">
-            what is this?
-          </Link>
+          <Link href="/about">What is this?</Link>
           {handle ? (
             <>
-              <span className="mono small">@{handle}</span>
+              <span className="small">@{handle}</span>
               <SignOutButton />
             </>
           ) : (

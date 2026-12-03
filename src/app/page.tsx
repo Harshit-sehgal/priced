@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { listMarket, listRecentSales, listMostContested, listFastestRising, listNewlyClaimed, marketValueCents, seedDemoMarket } from "@/lib/repo";
 import Link from "next/link";
-import { money } from "@/lib/game.ts";
+import { listMarket, seedDemoMarket, type RepoDomain } from "@/lib/repo";
+import { money, quoteFor } from "@/lib/game.ts";
 import { SearchBar } from "@/components/SearchBar";
-import { MarketTable } from "@/components/MarketTable";
-import { ActivityFeed } from "@/components/ActivityFeed";
-import { MostContested } from "@/components/MostContested";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { evaluateDomain } from "@/lib/domains.ts";
 
@@ -23,110 +20,114 @@ seedDemoMarket([
 
 export const dynamic = "force-dynamic";
 
-// While the market is thin, a first visitor gets one-click starting points
-// instead of a wall of empty sections.
-const STARTER_DOMAINS = ["google.com", "openai.com", "apple.com", "x.com", "github.com", "netflix.com", "reddit.com", "wikipedia.org"];
-const THIN_MARKET = 6;
+// The homepage is one ranking. listMarket already orders it the way the
+// product defines rank: highest price first, and on equal prices whoever
+// claimed first. Unclaimed tags have no price paid, so they come last.
+const RANKING_SIZE = 100;
+const FAMOUS_UNCLAIMED = ["google.com", "openai.com", "apple.com", "x.com", "github.com", "netflix.com", "reddit.com", "wikipedia.org"];
+
+function nextPriceCents(row: RepoDomain): number {
+  return quoteFor({ domain: row.domain, holder: row.holderHandle, priceCents: row.priceCents, version: row.version, history: [] }).nextPriceCents;
+}
+
+function TopTile({ row, place }: { row: RepoDomain | undefined; place: 1 | 2 | 3 }) {
+  if (!row) {
+    return (
+      <div className={`p${place}`}>
+        <div className="pt open">
+          <div className="who">
+            <div className="holder">Open</div>
+            <div className="holds">Claim any tag to stand here.</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className={`p${place}`}>
+      <div className="pt">
+        <div className="who">
+          <div className="holder cell-holder">@{row.holderHandle}</div>
+          <div className="holds">holds <Link href={`/domain/${row.domain}`}>{row.domain}</Link></div>
+        </div>
+        <div className="price">{money(row.priceCents)}</div>
+        <Link href={`/domain/${row.domain}`} className="btn">Take it for {money(nextPriceCents(row))}</Link>
+      </div>
+    </div>
+  );
+}
 
 export default async function Home() {
-  const [rows, sales, contested, rising, fresh, value] = await Promise.all([
-    listMarket(25),
-    listRecentSales(8),
-    listMostContested(5),
-    listFastestRising(5),
-    listNewlyClaimed(5),
-    marketValueCents(),
-  ]);
+  const rows = await listMarket(RANKING_SIZE);
+  const [first, second, third] = rows;
+  const rest = rows.slice(3);
   const held = new Set(rows.map((r) => r.domain));
-  const starters = rows.length < THIN_MARKET
-    ? STARTER_DOMAINS.filter((d) => !held.has(d) && evaluateDomain(d).eligible).slice(0, 6)
-    : [];
+  const unclaimed = FAMOUS_UNCLAIMED.filter((d) => !held.has(d) && evaluateDomain(d).eligible).slice(0, 6);
 
   return (
     <div className="stack-lg">
       <LiveRefresh />
-      <section className="stack">
-        <p className="eyebrow">Priced</p>
+      <section className="hero">
         <h1 className="display display-hero">How much is the internet worth?</h1>
-        <p className="muted" style={{ maxWidth: 640, margin: 0 }}>
-          Every domain has a price now. Somebody holds each tag until someone makes a higher
-          offer and takes it. <strong>Not the actual domain.</strong> Just the tag.
+        <p className="hero-sub">
+          {first ? (
+            <>
+              <b>@{first.holderHandle}</b> paid <b>{money(first.priceCents)}</b> to sit at the top with{" "}
+              <b>{first.domain}</b>. {money(nextPriceCents(first))} takes the spot. Not the actual domain, just the tag.
+            </>
+          ) : (
+            <>Nobody has paid yet. The first $5 takes the top spot. Not the actual domain, just the tag.</>
+          )}
         </p>
         <SearchBar />
       </section>
 
-      <section className="section-rule stack">
-        <div className="row-split">
-          <h2 className="display display-section">The Market</h2>
-          <p className="small muted" style={{ margin: 0 }}>
-            the internet is currently worth <span className="money money-up">{money(value)}</span>*
-            {value === 0 ? " Fix that." : null}
-          </p>
+      <section className="stack" aria-labelledby="top-three">
+        <h2 id="top-three" className="display display-section">Top three</h2>
+        {/* Rank shows through size and height only: #2 · #1 · #3 on one baseline. */}
+        <div className="podium">
+          <TopTile row={first} place={1} />
+          <TopTile row={second} place={2} />
+          <TopTile row={third} place={3} />
         </div>
-        {rows.length > 0 ? <MarketTable rows={rows} /> : null}
-        {starters.length > 0 ? (
-          <div className="stack" style={{ gap: "var(--space-2)" }}>
-            <p className="small" style={{ margin: 0 }}>
-              {rows.length === 0
-                ? "Opening bell. Every tag is $5 right now. Somebody is going to be the first name on google.com."
-                : "Still unclaimed, still $5:"}
-            </p>
-            <div className="starter-chips">
-              {starters.map((d) => (
-                <Link key={d} href={`/domain/${d}`} className="starter-chip">
-                  <span className="mono">{d}</span> <span className="small muted">$5 · unclaimed</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        <p className="small muted" style={{ margin: 0 }}>
-          * according to this ridiculous website, sampled from the top 1,000 tags by price. Ranked
-          by current symbolic price.
-        </p>
       </section>
 
-      {rows.length > 0 ? (
-        <section className="section-rule stack">
-          <h2 className="display display-section">Most Fought Over</h2>
-          <MostContested rows={contested} />
-        </section>
-      ) : null}
-
-      {sales.length > 0 ? (
-        <section className="section-rule stack">
-          <h2 className="display display-section">Recent Takeovers</h2>
-          <ActivityFeed sales={sales} />
-        </section>
-      ) : null}
-
-      {rising.length > 0 ? (
-        <section className="section-rule stack">
-          <h2 className="display display-section">Fastest Rising</h2>
-          <ul className="holding-list">
-            {rising.map((r) => (
-              <li key={r.domain} className="row-split">
-                <Link href={`/domain/${r.domain}`} className="mono">{r.domain}</Link>
-                <span className="small">
-                  up <span className="money money-up">+{money(r.roseCents)}</span> this week · now{" "}
-                  <span className="money">{money(r.priceCents)}</span> · @{r.holderHandle}
-                </span>
+      {rest.length > 0 ? (
+        <section className="stack" aria-labelledby="everyone-else">
+          <h2 id="everyone-else" className="display display-section">Everyone else</h2>
+          <ol className="ranks" start={4}>
+            {rest.map((row, i) => (
+              <li key={row.domain} className="rank-line">
+                <span className="num" aria-hidden="true">{i + 4}</span>
+                <div>
+                  <div className="holder cell-holder">@{row.holderHandle}</div>
+                  <div className="holds">holds <Link href={`/domain/${row.domain}`}>{row.domain}</Link></div>
+                </div>
+                <div className="end">
+                  <span className="price">{money(row.priceCents)}</span>
+                  <Link href={`/domain/${row.domain}`} className="btn btn-sm">Take it for {money(nextPriceCents(row))}</Link>
+                </div>
               </li>
             ))}
-          </ul>
+          </ol>
+          {rows.length === RANKING_SIZE ? (
+            <p className="small muted" style={{ margin: 0 }}>Showing the top {RANKING_SIZE}. Search any domain to see its tag.</p>
+          ) : null}
         </section>
       ) : null}
 
-      {fresh.length > 0 ? (
-        <section className="section-rule stack">
-          <h2 className="display display-section">Newly Claimed</h2>
-          <ul className="holding-list">
-            {fresh.map((r) => (
-              <li key={r.domain} className="row-split">
-                <Link href={`/domain/${r.domain}`} className="mono">{r.domain}</Link>
-                <span className="small">
-                  first claim by @{r.holderHandle} · <span className="money">{money(r.priceCents)}</span>
-                </span>
+      {unclaimed.length > 0 ? (
+        <section className="stack" aria-labelledby="unclaimed">
+          <div className="row-split">
+            <h2 id="unclaimed" className="display display-section">Unclaimed</h2>
+            <span className="small muted">Nobody has paid yet · $5 to claim each</span>
+          </div>
+          <ul className="unclaimed-grid">
+            {unclaimed.map((d) => (
+              <li key={d} className="un">
+                <Link href={`/domain/${d}`} className="dom">{d}</Link>
+                <span className="nobody">Nobody yet</span>
+                <Link href={`/domain/${d}`} className="btn btn-sm" aria-label={`Claim ${d} for $5`}>Claim for $5</Link>
               </li>
             ))}
           </ul>
@@ -136,7 +137,7 @@ export default async function Home() {
       <section className="notice">
         <strong>What am I buying?</strong> The right for this website to publicly show your handle
         on a domain&apos;s price tag until somebody pays more and takes it. No domain registration,
-        no DNS, no equity, no affiliation. Previous holders get nothing. That&apos;s how the list works.
+        no DNS, no equity, no affiliation. Previous holders get nothing.
       </section>
     </div>
   );

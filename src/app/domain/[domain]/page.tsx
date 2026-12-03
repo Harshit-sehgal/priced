@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { money, quoteFor } from "@/lib/game.ts";
-import { getDomain, getDomainForDisplay, getProfileByHandle, getSale, isDomainReserved, listSalesForDomain, type RepoDomain } from "@/lib/repo";
-import { TakeoverCTA } from "@/components/TakeoverCTA";
+import { getDomain, getDomainForDisplay, getProfileByHandle, getSale, isDomainReserved, listMarket, listSalesForDomain, type RepoDomain } from "@/lib/repo";
+import { OfferBox } from "@/components/OfferBox";
+import { NowTile } from "@/components/NowTile";
+import { nowMs } from "@/lib/time.ts";
 import { ShareButtons } from "@/components/ShareButtons";
 import { HistoryLedger } from "@/components/HistoryLedger";
 import { SearchBar } from "@/components/SearchBar";
@@ -40,6 +42,10 @@ const REJECTION_COPY: Record<string, string> = {
 // Provenance ledger page size. The ledger is labelled truncated when the slice
 // is full, so its totals and "oldest" line are never presented as all-time.
 const LEDGER_PAGE_SIZE = 30;
+
+// How much of the ranking the page loads to place this tag and a new offer.
+// listMarket over-fetches up to 1,000 rows, so 500 is its safe ceiling.
+const RANK_WINDOW = 500;
 
 async function loadDomain(raw: string): Promise<{ canonical: string | null; reason: string; row: RepoDomain | null; sales: Awaited<ReturnType<typeof listSalesForDomain>> }> {
   const { evaluateDomain } = await import("@/lib/domains.ts");
@@ -158,13 +164,14 @@ export default async function DomainPage({ params, searchParams }: Params & { se
   // holding actually generates exposure for its holder). Suspension hides the
   // profile page, so holderCtaVisible() hides the profile's outbound CTA here
   // too. The handle itself stays visible: holdings are ledger truth.
-  const [holderProfile, viewer] = await Promise.all([
+  const [holderProfile, viewer, market] = await Promise.all([
     !unclaimed && row?.holderHandle
       ? getProfileByHandle(row.holderHandle).catch(() => null)
       : Promise.resolve(null),
     !unclaimed && !reserved
       ? (isAuthConfigured ? getSessionUser().catch(() => null) : Promise.resolve(demoViewer().user))
       : Promise.resolve(null),
+    reserved ? Promise.resolve([] as RepoDomain[]) : listMarket(RANK_WINDOW).catch(() => [] as RepoDomain[]),
   ]);
   const youHold = !!viewer && !unclaimed && viewer.id === row?.holderUserId;
   const canShare = !!shareSaleId && youHold;
@@ -176,15 +183,31 @@ export default async function DomainPage({ params, searchParams }: Params & { se
     history: [],
   });
 
+  // Rank is said once, as "#n of N", in listMarket's order: highest price
+  // first, equal prices by the tag's first claim. Beyond the loaded window the exact place
+  // is unknown, so the page says so instead of guessing.
+  const windowFull = market.length >= RANK_WINDOW;
+  const place = market.findIndex((m) => m.domain === canonical);
+  const currentRankLabel = unclaimed
+    ? null
+    : place >= 0
+      ? `#${place + 1}${windowFull ? "" : ` of ${market.length}`}`
+      : `outside the top ${RANK_WINDOW}`;
+  const otherPricesCents = market.filter((m) => m.domain !== canonical).map((m) => m.priceCents);
+  // claimed_at is the tag's first-ever claim, so time held comes from the
+  // sale that made the current holder the holder.
+  const holderSince = !unclaimed && latestSale && latestSale.buyerUserId === row?.holderUserId ? latestSale.createdAt : null;
+  const heldDays = holderSince ? Math.max(0, Math.floor((nowMs() - Date.parse(holderSince)) / 86_400_000)) : null;
+  const salesLabel = `${sales.length}${sales.length >= LEDGER_PAGE_SIZE ? "+" : ""} ${sales.length === 1 ? "sale" : "sales"}`;
+
   return (
     <div className="stack-lg">
       <LiveRefresh />
       <section className="stack">
-        <p className="eyebrow">Priced tag</p>
         <h1 className="display display-domain">{canonical}</h1>
 
         {reserved ? (
-          <div className="panel" style={{ borderColor: "var(--danger, #c0392b)" }}>
+          <div className="panel">
             <div className="panel-header">
               <span className="eyebrow">Unavailable</span>
               <span className="small muted">operator-reserved</span>
@@ -196,126 +219,107 @@ export default async function DomainPage({ params, searchParams }: Params & { se
               </p>
             </div>
           </div>
-        ) : unclaimed ? (
-          <div className="panel unclaimed-bg">
-            <div className="panel-header">
-              <span className="eyebrow">Unclaimed</span>
-              <span className="small muted">nobody holds this tag yet</span>
-            </div>
-            <div className="panel-body stack">
-              <p className="muted" style={{ margin: 0 }}>
-                Nobody holds this tag yet. First claim sets the market.
-              </p>
-              <div className="row-split">
-                <span className="eyebrow">Minimum first claim</span>
-                <span className="money money-big">{money(quote.nextPriceCents)}</span>
-              </div>
-              <TakeoverCTA
-                domain={canonical}
-                priceCents={quote.nextPriceCents}
-                kind="claim"
-              />
-            </div>
-          </div>
         ) : (
-          <div className="stack">
-            <div className="row-split">
-              <div className="stack" style={{ gap: "var(--space-1)" }}>
-                <span className="eyebrow">Current holder</span>
-                <Link href={`/u/${row?.holderHandle}`} className="holder-chip" style={{ textDecoration: "none" }}>
-                  <span className="holder-dot" />
-                  @{row?.holderHandle}
-                </Link>
-                {holderCtaVisible(holderProfile) && holderProfile?.ctaLabel && holderProfile?.ctaUrl ? (
-                  <div className="stack" style={{ gap: "var(--space-1)" }}>
-                    <HolderCta label={holderProfile.ctaLabel} url={holderProfile.ctaUrl} handle={holderProfile.handle} />
-                    <span className="small muted" style={{ fontSize: 11, overflowWrap: "anywhere" }}>
-                      goes to <span className="mono">{ctaHost(holderProfile.ctaUrl)}</span> · the
-                      holder&apos;s link, not {canonical}&apos;s
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-              <div className="stack" style={{ gap: "var(--space-1)", textAlign: "right" }}>
-                <span className="eyebrow">Current price</span>
-                <span className="money money-hero">{money(row!.priceCents)}</span>
-              </div>
+          <>
+            <div className="tag-meta">
+              {unclaimed ? (
+                <><span className="key">Unranked</span><span>Never held</span></>
+              ) : (
+                <>
+                  <span className="key">{currentRankLabel}</span>
+                  {heldDays != null ? <span>Held for {heldDays} {heldDays === 1 ? "day" : "days"}</span> : null}
+                  <span>{salesLabel}</span>
+                </>
+              )}
             </div>
+            {unclaimed ? (
+              <p className="muted" style={{ margin: 0 }}>Nobody holds this tag yet. The first offer sets its price.</p>
+            ) : null}
 
-            <div className="panel">
-              <div className="panel-header">
-                <span className="eyebrow">Next takeover</span>
-                <span className="small muted">pay what you want above the minimum</span>
-              </div>
-              <div className="panel-body stack">
-                <div className="row-split">
-                  <span className="money money-big money-up">{money(quote.nextPriceCents)}</span>
-                  <span className="small muted">minimum offer; previous holder gets nothing</span>
-                </div>
-                {youHold ? (
-                  <p style={{ margin: 0 }}>
+            {youHold ? (
+              <>
+                <NowTile
+                  domain={canonical}
+                  holderHandle={row!.holderHandle}
+                  priceCents={row!.priceCents}
+                  minimumClaimCents={quote.nextPriceCents}
+                />
+                <div className="you-hold">
+                  <p>
                     <strong>You hold this tag.</strong>{" "}
                     <span className="muted">
-                      Anyone who wants it now has to pay at least {money(quote.nextPriceCents)}.
+                      Anyone who wants it now has to pay at least {money(quote.nextPriceCents)}. You can&apos;t outbid yourself.
                     </span>
                   </p>
-                ) : (
-                  <TakeoverCTA
-                    domain={canonical}
-                    priceCents={quote.nextPriceCents}
-                    kind="takeover"
-                    expectedVersion={row!.version}
-                  />
-                )}
+                  {canShare ? (
+                    <ShareButtons
+                      domain={canonical}
+                      priceCents={row!.priceCents}
+                      handle={row!.holderHandle}
+                      shareSaleId={shareSaleId}
+                    />
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <OfferBox
+                domain={canonical}
+                kind={unclaimed ? "claim" : "takeover"}
+                minimumCents={quote.nextPriceCents}
+                expectedVersion={unclaimed ? undefined : row!.version}
+                holderHandle={unclaimed ? null : row!.holderHandle}
+                priceCents={unclaimed ? 0 : row!.priceCents}
+                otherPricesCents={otherPricesCents}
+                windowFull={windowFull}
+              />
+            )}
+
+            {!unclaimed && holderCtaVisible(holderProfile) && holderProfile?.ctaLabel && holderProfile?.ctaUrl ? (
+              <div className="stack" style={{ gap: "var(--space-1)" }}>
+                <HolderCta label={holderProfile.ctaLabel} url={holderProfile.ctaUrl} handle={holderProfile.handle} />
+                <span className="small muted" style={{ overflowWrap: "anywhere" }}>
+                  goes to <span className="mono">{ctaHost(holderProfile.ctaUrl)}</span> · the
+                  holder&apos;s link, not {canonical}&apos;s
+                </span>
               </div>
-            </div>
+            ) : null}
 
-            <div className="panel">
-              <div className="panel-header">
-                <span className="eyebrow">How this price is calculated</span>
-              </div>
-              <div className="panel-body">
-                <div className="calc-grid">
-                  <span>Current price</span>
-                  <span className="dots" />
-                  <span className="money">{money(quote.currentPriceCents)}</span>
+            {unclaimed ? null : (
+              <div className="panel">
+                <div className="panel-header">
+                  <span className="eyebrow">How this price is calculated</span>
+                </div>
+                <div className="panel-body">
+                  <div className="calc-grid">
+                    <span>Current price</span>
+                    <span className="dots" />
+                    <span className="money">{money(quote.currentPriceCents)}</span>
 
-                  <span>1% of current</span>
-                  <span className="dots" />
-                  <span className="money">{money(quote.percentIncrementCents)}</span>
+                    <span>1% of current</span>
+                    <span className="dots" />
+                    <span className="money">{money(quote.percentIncrementCents)}</span>
 
-                  <span>Minimum increase ($5 floor)</span>
-                  <span className="dots" />
-                  <span className="money">{money(quote.minimumIncrementCents)}</span>
+                    <span>Minimum increase ($5 floor)</span>
+                    <span className="dots" />
+                    <span className="money">{money(quote.minimumIncrementCents)}</span>
 
-                  <span className="calc-total">Required increase (the larger)</span>
-                  <span className="dots calc-total" />
-                  <span className="money calc-total">{money(quote.requiredIncrementCents)}</span>
+                    <span className="calc-total">Required increase (the larger)</span>
+                    <span className="dots calc-total" />
+                    <span className="money calc-total">{money(quote.requiredIncrementCents)}</span>
 
-                  <span className="calc-total">Next price</span>
-                  <span className="dots calc-total" />
-                  <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
+                    <span className="calc-total">Next price</span>
+                    <span className="dots calc-total" />
+                    <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </section>
 
-      {canShare ? (
-        <section className="stack">
-          <h2 className="display display-section">Share this tag</h2>
-          <ShareButtons
-            domain={canonical}
-            priceCents={row!.priceCents}
-            handle={row!.holderHandle}
-            shareSaleId={shareSaleId}
-          />
-        </section>
-      ) : null}
-
       {reserved && sales.length === 0 ? null : (
-        <section className="section-rule stack">
+        <section className="stack">
           <h2 className="display display-section">Tag History</h2>
           <HistoryLedger sales={sales} truncated={sales.length >= LEDGER_PAGE_SIZE} />
         </section>
