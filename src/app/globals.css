@@ -564,34 +564,29 @@ h1.display-section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em;
 }
 
 /* ============ price rule: why the minimum is what it is ============ */
-.rule-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; }
-.rule-side { border-radius: 20px; padding: 16px; display: grid; gap: 4px; text-align: center; box-shadow: var(--press-sm); color: var(--ink-soft); }
+.rule-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: stretch; }
+/* Both sides share one height (labels can wrap on phones); content stays centred. */
+.rule-side { border-radius: 20px; padding: 16px; display: grid; align-content: center; gap: 4px; text-align: center; box-shadow: var(--press-sm); color: var(--ink-soft); }
 .rule-side.applies { box-shadow: var(--raise); color: var(--ink); }
 .rule-side.applies .rule-tag { color: var(--accent); }
 .rule-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .rule-v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rule-note { font-size: 13px; }
-.rule-vs { font-weight: 800; color: var(--ink-soft); }
-/* Centred under the centred duel, so the panel reads symmetrically. */
-.rule-sum { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; padding-top: var(--space-2); }
-.rule-row { display: flex; align-items: flex-start; gap: 12px; }
-.rule-chip { display: grid; justify-items: center; gap: 6px; }
-.rule-chip b { font-size: clamp(20px, 3vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; padding: 10px 14px; border-radius: 14px; box-shadow: var(--raise-sm); }
-.rule-chip.result b { box-shadow: var(--press); color: var(--accent); }
-.rule-chip small { font-size: 12px; color: var(--ink-soft); }
-.rule-op { font-size: 24px; font-weight: 800; color: var(--ink-soft); padding-top: 10px; }
-.rule-op:empty { display: none; }
+.rule-vs { align-self: center; font-weight: 800; color: var(--ink-soft); }
+/* The sum as a bill: one amount per line, numbers right-aligned on a shared
+   decimal column, the total on its own raised line. Centred under the duel. */
+.bill { width: 100%; max-width: 460px; margin: var(--space-2) auto 0; padding: 10px; border-radius: 22px; box-shadow: var(--press); display: grid; gap: 2px; }
+.bill-line { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 14px; }
+.bill-line dt { display: flex; align-items: baseline; gap: 10px; color: var(--ink-soft); min-width: 0; }
+.bill-line dd { margin: 0; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.bill-op { width: 14px; flex: none; text-align: center; font-weight: 800; color: var(--ink-faint); }
+.bill-total { margin-top: 6px; border-radius: 16px; box-shadow: var(--raise-sm); background: var(--surf); padding: 14px; }
+.bill-total dt { color: var(--ink); font-weight: 800; }
+.bill-total dd { color: var(--accent); font-size: clamp(24px, 3vw, 28px); letter-spacing: -0.02em; }
 @media (max-width: 560px) {
   .rule-duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rule-vs { display: none; }
   .rule-v { font-size: 24px; }
-  /* Phone: one receipt line per amount, operator | label | value. */
-  .rule-sum { flex-direction: column; align-items: stretch; gap: 10px; }
-  .rule-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; }
-  .rule-op, .rule-op:empty { display: block; padding-top: 0; font-size: 20px; text-align: center; }
-  .rule-chip { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; }
-  .rule-chip small { font-size: 14px; }
-  .rule-chip b { font-size: 20px; padding: 8px 12px; }
 }
 
 /* ============ explainer: how it works ============ */
