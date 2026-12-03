@@ -32,6 +32,14 @@ export function checkoutReturnView(quoteStatus: string | null, providerStatus: s
       copy: "The payment provider reported that this payment did not complete, so nothing changed on the tag. You can try again from the domain page while your quote is still valid.",
     };
   }
+  if (quoteStatus === null) {
+    // No quote id, or one that does not exist: nothing will ever finalize, so
+    // do not tell the buyer to wait.
+    return {
+      heading: "We can't find this checkout.",
+      copy: "This link doesn't match a quote. If you were charged for a quote that no longer exists, the payment is refunded automatically. Start again from the domain page, or contact support if a charge doesn't come back.",
+    };
+  }
   return {
     heading: "Finalizing…",
     copy: "We never treat this redirect as proof of payment. The signed webhook finalizes your takeover. Give it a few seconds, then check the domain page.",

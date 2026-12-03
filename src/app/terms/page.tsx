@@ -42,7 +42,9 @@ export default function TermsPage() {
         up to the next cent. You may enter any offer at or above that minimum, and your offer becomes
         the new displayed price. There is no auction or negotiation. The current holder cannot take their own tag. Prices are quoted
         and settled in <strong>US dollars</strong> only; a payment settled in another currency is
-        refunded rather than applied.
+        refunded rather than applied. Sales tax or GST for your country, if any, is calculated by
+        our payment provider and added on top of your offer at checkout; the tax is not part of the
+        displayed price and is refunded with the charge whenever a payment is refunded.
       </p>
       <p className="small muted" style={{ margin: 0 }}>
         The price is calculated by the server and the server&apos;s number is the one that counts. A

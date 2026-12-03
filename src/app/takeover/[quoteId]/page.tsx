@@ -104,6 +104,10 @@ export default async function TakeoverPage({ params }: Params) {
             <span className="calc-total">Your offer</span>
             <span className="money calc-total money-up">{money(quote.nextPriceCents)}</span>
           </div>
+          <p className="small muted" style={{ margin: "var(--space-3) 0 0" }}>
+            Sales tax or GST for your country, if any, is added on top at checkout. Your offer, not the
+            tax, sets the new price.
+          </p>
         </div>
       </section>
 

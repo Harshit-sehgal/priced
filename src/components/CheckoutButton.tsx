@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
+import { userFacingError } from "@/lib/offer.ts";
 
 // Public site key (safe for the browser). Empty/undefined = Turnstile disabled.
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -167,7 +168,7 @@ export function CheckoutButton({ quoteId, domain }: { quoteId: string; domain: s
     } catch (e) {
       setBusy(false);
       setRenew(e instanceof CheckoutError && RENEWABLE.has(e.code));
-      setError(e instanceof Error ? e.message : "Checkout failed. Please try again.");
+      setError(userFacingError(e, "Checkout failed. Please try again."));
     }
   }
 
@@ -218,6 +219,11 @@ export function CheckoutButton({ quoteId, domain }: { quoteId: string; domain: s
             />
             <span>I confirm I am 18 or older.</span>
           </label>
+          <p className="small muted" style={{ margin: 0 }}>
+            By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and
+            the <a href="/refunds" target="_blank" rel="noopener">Refund Policy</a>. Any tax is added
+            at checkout.
+          </p>
           {error ? <p className="field-error small" role="alert" style={{ margin: 0 }}>{error}{renewLink}</p> : null}
           <div className="row-split">
             <button

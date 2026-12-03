@@ -8,7 +8,10 @@
   `next price = current price + max($5.00, 1% of current price)`
 
 - All prices are stored as **integer cents**. No floating-point money math.
-- The challenger pays the **full next price**, not only the increment.
+- The challenger pays the **full offer**, not only the increment. The minimum offer is the
+  next price above; any higher offer is allowed and becomes the new displayed price
+  (pay what you want, `20260918000001_pay_what_you_want.sql`). Tax, if any, is added on
+  top by the payment provider and is not part of the price.
 - The previous holder receives **no payout, credit, royalty, or ownership interest**.
 
 Examples:
@@ -38,7 +41,9 @@ Before lookup, input is normalized by:
 4. remove path, query string, fragment, and trailing dots;
 5. reject malformed hostnames.
 
-Production should additionally verify domain eligibility before a first paid claim.
+Eligibility is syntactic plus the reserved-domain blocklist (`src/lib/domains.ts`). A
+syntactically valid name that is not registered can still be claimed; registry lookup
+is not done; whether to add it is an open owner decision (see `docs/LIVE_CUTOVER.md`).
 
 ## Atomic takeover algorithm
 

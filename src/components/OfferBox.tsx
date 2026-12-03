@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { money, quoteFor } from "@/lib/game.ts";
 import { NowTile } from "@/components/NowTile";
-import { parseAmountCents, quoteErrorMessage, rankForOffer } from "@/lib/offer.ts";
+import { parseAmountCents, quoteErrorMessage, rankForOffer, userFacingError } from "@/lib/offer.ts";
 
 type Props = {
   domain: string;
@@ -117,7 +117,7 @@ export function OfferBox(props: Props) {
       router.push(`/takeover/${quoteId}`);
     } catch (e) {
       setState("error");
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(userFacingError(e, "Something went wrong. Try again."));
     }
   }
 

@@ -42,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <a href="/terms">Terms</a>
               <a href="/privacy">Privacy</a>
               <a href="/refunds">Refunds</a>
+              <a href="mailto:social.official.me@gmail.com">Contact</a>
             </nav>
           </div>
         </footer>

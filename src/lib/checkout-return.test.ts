@@ -30,5 +30,14 @@ test("an open quote with a success or missing redirect status still waits for th
   for (const p of [null, "succeeded", "processing", "anything"]) {
     assert.equal(checkoutReturnView("checkout_created", p).heading, "Finalizing…");
   }
-  assert.equal(checkoutReturnView(null, null).heading, "Finalizing…");
+});
+
+test("an unknown or missing quote never waits forever on Finalizing", () => {
+  for (const p of [null, "succeeded", "processing"]) {
+    const v = checkoutReturnView(null, p);
+    assert.equal(v.heading, "We can't find this checkout.");
+    assert.doesNotMatch(v.copy, /finalizes your takeover/);
+  }
+  // A provider failure redirect is still answered plainly without a quote.
+  assert.equal(checkoutReturnView(null, "failed").heading, "Your payment did not go through.");
 });

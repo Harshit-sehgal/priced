@@ -38,3 +38,14 @@ export function quoteErrorMessage(status: number): string {
   if (status >= 500) return "The site is busy right now. Wait a moment, then try again.";
   return "We could not prepare your offer. Reload the page, then try again.";
 }
+
+/**
+ * The message shown for a failed client request. A thrown TypeError from
+ * fetch means the request never got an answer (offline, DNS, blocked), and
+ * its browser text ("Failed to fetch", "Load failed") means nothing to a buyer.
+ */
+export function userFacingError(e: unknown, fallback: string): string {
+  if (e instanceof TypeError) return "We couldn't reach Priced. Check your connection, then try again.";
+  if (e instanceof Error && e.message) return e.message;
+  return fallback;
+}
